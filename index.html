@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14304f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Studio Mob">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Studio Mob</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+html,body{margin:0;height:100%;background:#0f2238;overflow:hidden}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f3f4f6}
+#c{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font:600 15px system-ui,sans-serif}
+#c img{width:88px;height:88px;border-radius:20px}
+</style>
+</head>
+<body>
+<div id="c"><img src="icon-192.png" alt=""><div>Carregando…</div></div>
+<script>
+// Studio Mob (02/12): app instalável (PWA) que abre o app do Apps Script em tela cheia.
+// Trocar a URL aqui se o app do Apps Script mudar de implantação.
+var APP = 'https://script.google.com/macros/s/AKfycbzc9nRjN4tF26O0J9_z3LDD0soZhwo8b_LUwgKxuhA4qEaKXYckVGQz64I5-q7saGo/exec';
+var f = document.createElement('iframe');
+f.src = APP + location.search; // ?id=S0001 (QR) passa adiante
+f.allow = 'camera; clipboard-write; fullscreen';
+f.onload = function () { var c = document.getElementById('c'); if (c) c.remove(); };
+document.body.appendChild(f);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
