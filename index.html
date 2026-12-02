@@ -107,6 +107,7 @@ header .sm{cursor:pointer;position:relative}header .sm:after{content:'▾';posit
   <button class="it" data-ir="estoque"><span>♻</span>Estoque de sobras</button>
   <button class="it" data-ir="clientes"><span>👥</span>Clientes</button>
   <button class="it" data-ir="instalar"><span>📲</span>Instalar no celular</button>
+  <button class="it" data-ir="sair"><span>🚪</span>Sair da conta</button>
 </div></div>
 <script>/* Studio Mob 02/12: tela fica no aparelho (abre na hora); dados pela API do Apps Script */ window.SM_API='https://script.google.com/macros/s/AKfycbzc9nRjN4tF26O0J9_z3LDD0soZhwo8b_LUwgKxuhA4qEaKXYckVGQz64I5-q7saGo/exec';</script>
 <script>
@@ -122,8 +123,8 @@ if (API) {
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); PROMPT = e; botaoInst('📲 Instalar o app neste celular', '', pedirInst); });
   window.addEventListener('appinstalled', function () { PROMPT = null; $('#inst').style.display = 'none'; });
 } else setTimeout(function () { botaoInst('📲 Abrir o app novo (instala no celular)', APP_URL + (ID0 && ID0.indexOf('__') !== 0 ? '?id=' + ID0 : '')); }, 0);
-var NOVO = (function () { try { return !localStorage.getItem('sm_tok'); } catch (e) { return true; } })();
-var S = { tok: (function () { try { var k = localStorage.getItem('sm_tok'); if (k) return k; k = ''; var a = new Uint8Array(18); (window.crypto || window.msCrypto).getRandomValues(a); for (var i = 0; i < a.length; i++) k += ('0' + a[i].toString(16)).slice(-2); localStorage.setItem('sm_tok', k); return k; } catch (e) { var r = ''; for (var j = 0; j < 36; j++) r += Math.floor(Math.random() * 16).toString(16); return r; } })(), adm: false, nome: (function () { try { return localStorage.getItem('sm_nome') || ''; } catch (e) { return ''; } })(), lista: [], mat: '', busca: '', todas: false, ab: {}, tela: 'lista', atual: null };
+var CLIENT_ID = '1070084654965-sp8sst0aidu4ah0ejihgqjk0oe50mtal.apps.googleusercontent.com';
+var S = { tok: (function () { try { return localStorage.getItem('sm_ses') || ''; } catch (e) { return ''; } })(), adm: false, nome: (function () { try { return localStorage.getItem('sm_nome') || ''; } catch (e) { return ''; } })(), lista: [], mat: '', busca: '', todas: false, ab: {}, tela: 'lista', atual: null };
 var $ = function (s) { return document.querySelector(s); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function mm(v) { v = Math.round(Number(v) * 10) / 10; return String(v).replace('.', ','); }
@@ -168,20 +169,50 @@ function entrar() {
     else aguardar(r.estado);
   });
 }
+function esquecer() { // apaga sessão e dados guardados no aparelho
+  S.tok = ''; S.nome = ''; S.adm = false; S.lista = []; S.ini = 0; S.adiantou = 0;
+  try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(ses|tok|nome|adm|lista|clis|cli_.*)$|^sm3d:/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+}
+function login() {
+  clearTimeout(S.poll); esquecer(); S.tela = 'espera';
+  $('#titulo').textContent = 'Studio Mob'; $('#voltar').style.display = 'none'; $('#novo').style.display = 'none'; $('#hist').style.display = 'none';
+  $('#app').innerHTML = '<div class="box" style="text-align:center;padding:30px 16px"><div style="font-size:40px">🔐</div><div class="big" style="font-size:19px;margin:6px 0">Entre com sua conta Google</div><div class="info" style="font-size:14px;margin-bottom:18px">Na 1ª vez, o administrador aprova seu acesso.</div><div id="gbt" style="display:flex;justify-content:center;min-height:44px">Carregando…</div></div>';
+  var pronto = function () {
+    if (!$('#gbt')) return;
+    $('#gbt').textContent = '';
+    google.accounts.id.initialize({ client_id: CLIENT_ID, ux_mode: 'popup', auto_select: false, callback: function (r) {
+      aviso('Entrando…', false, 0);
+      rodar('google', { cred: r.credential }, function (x) {
+        aviso(''); if (!x || !x.ok) { aviso((x && x.erro) || 'Não entrou. Tente de novo.', true, 6000); return; }
+        S.tok = x.tok; S.nome = x.nome; try { localStorage.setItem('sm_ses', x.tok); localStorage.setItem('sm_nome', x.nome); } catch (e) {}
+        entrar();
+      }, function () { aviso('Sem conexão com o servidor. Tente de novo.', true, 6000); });
+    } });
+    google.accounts.id.renderButton($('#gbt'), { theme: 'filled_blue', size: 'large', text: 'signin_with', locale: 'pt-BR', width: 260 });
+  };
+  if (window.google && google.accounts) { pronto(); return; }
+  var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = pronto;
+  s.onerror = function () { if ($('#gbt')) { $('#gbt').innerHTML = '<button class="bt" id="g-nov">Sem internet. Tentar de novo</button>'; $('#g-nov').onclick = login; } };
+  document.head.appendChild(s);
+}
+function sairConta() {
+  if (!confirm('Sair da conta neste celular?')) return;
+  rodar('sair', { tok: S.tok }, function () {}, function () {});
+  try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  login();
+}
 function aguardar(estado) {
+  if (estado !== 'pendente' && estado !== 'bloqueado') { login(); return; }
   clearTimeout(S.poll); S.tela = 'espera';
   $('#titulo').textContent = 'Acesso'; $('#voltar').style.display = 'none'; $('#novo').style.display = 'none'; $('#hist').style.display = 'none';
   var neg = estado === 'bloqueado';
   $('#app').innerHTML = '<div class="box" style="text-align:center;padding:26px 16px"><div style="font-size:40px">' + (neg ? '⛔' : '⏳') + '</div><div class="big" style="font-size:19px;margin-top:6px">' + (neg ? 'Acesso negado' : 'Aguardando aprovação') + '</div>' +
-    '<div class="info" style="font-size:14px;margin-top:8px">' + (neg ? 'O administrador não liberou este aparelho.' : 'Seu pedido foi enviado ao administrador. Assim que ele aprovar, o estoque abre aqui.') + '</div><div class="info">Nome: <b>' + esc(S.nome) + '</b></div></div>' +
-    '<button class="bt" id="w-ok">Verificar de novo</button>';
+    '<div class="info" style="font-size:14px;margin-top:8px">' + (neg ? 'O administrador não liberou sua conta.' : 'Seu pedido foi enviado ao administrador. Assim que ele aprovar, o estoque abre aqui.') + '</div><div class="info">Nome: <b>' + esc(S.nome) + '</b></div></div>' +
+    '<button class="bt" id="w-ok">Verificar de novo</button><button class="bt" id="w-tr" style="background:#fff;color:var(--cz);border:1px solid var(--bd);margin-top:10px">Usar outra conta</button>';
+  $('#w-tr').onclick = login;
+  if (neg) try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(lista|clis|cli_.*)$/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
   $('#w-ok').onclick = entrar;
   if (!neg) S.poll = setTimeout(entrar, 20000);
-}
-function pedirNome(depois) {
-  $('#titulo').textContent = 'Quem está usando?'; $('#voltar').style.display = 'none'; $('#novo').style.display = 'none'; $('#hist').style.display = 'none';
-  $('#app').innerHTML = '<div class="box"><label>Seu nome</label><input id="q-nome" placeholder="ex.: João" value="' + esc(S.nome) + '"><div class="info">Seu nome fica registrado no histórico de tudo que você alterar.</div></div><button class="bt" id="q-ok">Continuar</button>';
-  $('#q-ok').onclick = function () { var n = $('#q-nome').value.trim(); if (n.length < 2) { aviso('Digite seu nome.', true); return; } S.nome = n; try { localStorage.setItem('sm_nome', n); } catch (e) {} depois(); };
 }
 function histHtml(its, comId) {
   if (!its.length) return '<div class="vazio">Nenhuma alteração registrada.</div>';
@@ -646,6 +677,7 @@ $('header .sm').onclick = function () {
 $('#menu').onclick = function (e) {
   var b = e.target.closest('.it'); $('#menu').classList.remove('on'); if (!b) return;
   if (b.dataset.ir === 'instalar') { instalar(); return; }
+  if (b.dataset.ir === 'sair') { sairConta(); return; }
   modo(b.dataset.ir);
   if (b.dataset.ir === 'clientes') clientes(); else if (S.lista.length) lista(); else carregar();
 };
@@ -668,7 +700,7 @@ function instalar() {
   var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   var passo = function (n, t) { return '<div style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><b style="flex:none;width:26px;height:26px;border-radius:50%;background:var(--az);color:#fff;display:flex;align-items:center;justify-content:center">' + n + '</b><div style="font-size:15px;line-height:1.4">' + t + '</div></div>'; };
   var LK = '<a href="https://studiomobmarcenaria-cmd.github.io/app/" target="_top" rel="noopener"><b>studiomobmarcenaria-cmd.github.io/app</b></a>';
-  var and = passo(1, 'No <b>Chrome</b> (não dentro do WhatsApp), abra ' + LK + '. Pelo link script.google.com <b>não instala</b>.') + passo(2, 'Toque em <b>Instalar app</b> (aviso embaixo) ou nos <b>⋮</b> › <b>Instalar app</b>.') + passo(3, 'Confirme <b>Instalar</b>.') + passo(4, 'Pronto: o app <b>Studio Mob</b> fica na lista de apps do celular. Na 1ª vez, digite seu nome de novo.');
+  var and = passo(1, 'No <b>Chrome</b> (não dentro do WhatsApp), abra ' + LK + '. Pelo link script.google.com <b>não instala</b>.') + passo(2, 'Toque em <b>Instalar app</b> (aviso embaixo) ou nos <b>⋮</b> › <b>Instalar app</b>.') + passo(3, 'Confirme <b>Instalar</b>.') + passo(4, 'Pronto: o app <b>Studio Mob</b> fica na lista de apps do celular. Na 1ª vez, entre com sua conta Google.');
   var ip = passo(1, 'No <b>Safari</b>, abra ' + LK + '.') + passo(2, 'Toque em <b>Compartilhar</b> (quadrado com a seta ↑, embaixo).') + passo(3, 'Role e toque em <b>Adicionar à Tela de Início</b> › <b>Adicionar</b>.') + passo(4, 'Pronto: o ícone <b>SM</b> fica na tela do celular.');
   $('#app').innerHTML = '<div class="box"><div class="big" style="font-size:18px">' + (ios ? '📱 iPhone' : '📱 Android') + '</div>' + (ios ? ip : and) + '</div>' +
     '<div class="box"><div class="info">' + (ios ? 'Android' : 'iPhone') + ':</div>' + (ios ? and : ip) + '</div>' +
@@ -762,7 +794,7 @@ function cliDesenhar(c) {
     }).join('') : '<div class="box"><div class="info">Nenhum plano de corte ainda.</div></div>';
     // 3D
     h += '<div class="sec">Projeto 3D</div>';
-    h += c.p3d && c.p3d.ok ? '<a class="lk" href="' + esc(c.p3d.url + '&tok=' + encodeURIComponent(S.tok)) + '" target="_blank" onclick="return abrir3d(this.href)">🧊 Abrir o 3D<small>' + esc(c.p3d.data) + '</small></a>'
+    h += c.p3d && c.p3d.ok ? '<a class="lk" href="' + esc(c.p3d.url) + '" target="_blank" onclick="return abrir3d(this.href)">🧊 Abrir o 3D<small>' + esc(c.p3d.data) + '</small></a>'
       // 02/12: link do arquivo no Drive saiu — no celular abre no app do Drive (Gemini), que não roda o 3D
       :'<div class="box"><div class="info">3D ainda não gerado (salve o projeto no SketchUp).</div></div>';
     $('#app').innerHTML = h;
@@ -780,26 +812,7 @@ function ligarEtapas(c) {
 }
 try { S.modo = localStorage.getItem('sm_modo') || 'estoque'; } catch (e) { S.modo = 'estoque'; }
 window.addEventListener('resize', function () { if (S.tela === 'ed') dDesenhar(); });
-function iniciar() { if (S.nome) entrar(); else pedirNome(entrar); }
-// 02/12: 1ª vez no app novo → traz o aparelho/nome já aprovados do app antigo (mesmo celular), sem pedir acesso de novo
-if (API && NOVO) {
-  var mig = document.createElement('iframe'), feito = false;
-  var seguir = function () { if (feito) return; feito = true; window.removeEventListener('message', ouvir); try { mig.remove(); } catch (e) {} iniciar(); };
-  var ouvir = function (e) {
-    var d = e.data || {};
-    if (!d.sm_mig) return;
-    if (d.tok && String(d.tok).length >= 16) {
-      S.tok = String(d.tok); try { localStorage.setItem('sm_tok', S.tok); } catch (x) {}
-      if (d.nome) { S.nome = String(d.nome); try { localStorage.setItem('sm_nome', S.nome); } catch (x) {} }
-      if (d.adm) try { localStorage.setItem('sm_adm', d.adm); } catch (x) {}
-    }
-    seguir();
-  };
-  window.addEventListener('message', ouvir);
-  mig.style.display = 'none'; mig.src = API + '?mig=1'; document.body.appendChild(mig);
-  setTimeout(seguir, 9000);
-  $('#app').innerHTML = '<div class="vazio">Preparando o app…</div>';
-} else iniciar();
+if (S.tok) entrar(); else login();
 // 02/12: 3D abre DENTRO do app (camada por cima), sem sair para o navegador/Gemini
 function abrir3d(url) {
   try {

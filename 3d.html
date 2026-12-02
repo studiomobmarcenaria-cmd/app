@@ -255,7 +255,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   var K='sm3d:'+p, g=null; try{g=JSON.parse(localStorage.getItem(K)||'null');}catch(e){}
   function usar(d){window.SMV_DATA=d;if(d.nome)document.title=d.nome+' · Studio Mob 3D';}
   if(g&&g.malhas){usar(g);rodar();}
-  fetch(APP+'?d3='+encodeURIComponent(p)).then(function(r){return r.json();}).then(function(d){
+  fetch(APP,{method:'POST',body:JSON.stringify({fn:'dados3d',arg:{pid:p,tok:localStorage.getItem('sm_ses')||''}})}).then(function(r){return r.json();}).then(function(d){
     if(!(d&&d.malhas)){if(!g){var l=document.getElementById('load');if(l)l.textContent=(d&&d.erro)||'3D não encontrado';}return;}
     if(g&&g.gerado===d.gerado)return;
     try{localStorage.setItem(K,JSON.stringify(d));}catch(e){}
