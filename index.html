@@ -127,6 +127,14 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .abas{display:flex;border-bottom:1px solid var(--bd);margin:0 -14px 14px;padding:0 6px;position:sticky;top:52px;background:var(--fd);z-index:4}
 .abas button{flex:1;border:0;background:none;padding:12px 2px;font:600 14px "Segoe UI",system-ui,sans-serif;color:var(--cz);border-bottom:2px solid transparent}
 .abas button.on{color:var(--az);border-color:var(--az)}
+.cal-t{display:flex;align-items:center;justify-content:space-between;margin:10px 0 6px}.cal-t button{border:1px solid #d8dee4;background:#fff;border-radius:9px;width:42px;height:36px;font-size:20px;color:#3d8bdb;padding:0}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal-g i{font-style:normal;font-size:11px;color:#57606a;text-align:center}.cal-g button{position:relative;border:1px solid #eaeef2;background:#fff;color:#1f2328;border-radius:9px;height:44px;padding:0 0 6px;font:600 14px "Segoe UI",system-ui,sans-serif}
+.cal-g .hj{border:2px solid #1e3a8a}.cal-g .fds{background:#f3f4f6}.cal-g .fut{opacity:.4}.cal-g .mud{outline:2px dashed #7c3aed;outline-offset:-3px}.cal-g .sel{box-shadow:0 0 0 2px #7c3aed}
+.cal-g em{position:absolute;top:-3px;right:-3px;background:#1f2328;color:#fff;font:700 10px system-ui;border-radius:99px;min-width:15px;line-height:15px;text-align:center}.cal-g u{position:absolute;bottom:4px;left:0;right:0;display:flex;gap:2px;justify-content:center;text-decoration:none}
+.cal s,.cal-g u s{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:3px;box-shadow:0 0 0 1px #fff}.cal-g u s{margin:0}
+.cal-k{display:flex;gap:6px}.cal-k button{flex:1;border:1px solid #d8dee4;background:#fff;border-radius:10px;padding:8px 2px;font:700 13px "Segoe UI",system-ui,sans-serif;color:#57606a}.cal-k button small{display:block;font-weight:600}.cal-k button.on{background:var(--c);border-color:var(--c);color:#fff}
+.cal-i{font-size:12px;color:#57606a;margin-top:8px}.cal-d{border-top:1px solid #eaeef2;margin-top:10px;padding-top:10px}.cal-o{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;padding:6px 0;font-size:14px}.cal-o span{margin-left:auto;font-size:12px}.cal-o small{color:#57606a}
+.cal-s{display:flex;gap:8px;margin-top:12px}.cal-s button{flex:1;border:1px solid #d8dee4;background:#fff;border-radius:10px;padding:12px;font:700 14px "Segoe UI",system-ui,sans-serif;color:#1f2328}.cal-s button.pri{background:#3d8bdb;border-color:#3d8bdb;color:#fff}
 .etl{display:flex;align-items:center;gap:12px;padding:14px;border-top:1px solid #eaeef2}.etl:first-child{border-top:0}
 .etl b{display:block}.etl small{color:var(--cz)}.etl .dd{margin-left:auto;text-align:right;font-weight:700;white-space:nowrap}.etl.on b,.etl.on .dd{color:var(--az)}
 .etl button{border:1px solid var(--bd);background:#fff;border-radius:9px;padding:9px 12px;font:600 13px "Segoe UI",system-ui,sans-serif;color:var(--az)}
@@ -296,7 +304,7 @@ function carregar(depois) {
 function cab(t, voltar, novo) {
   $('#titulo').textContent = t; $('#voltar').style.display = voltar ? '' : 'none'; $('#novo').style.display = novo ? '' : 'none';
   document.body.classList.toggle('sn', S.tela === 'espera' || S.tela === 'ed');
-  var ir = { clis: 'clientes', cli: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais' }[S.tela] || 'estoque';
+  var ir = { clis: 'clientes', cli: 'clientes', agenda: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais' }[S.tela] || 'estoque';
   [].forEach.call(document.querySelectorAll('#nav button'), function (b) { b.classList.toggle('on', b.dataset.ir === ir); });
   faixa(); if (cab.k !== S.tela + t) { cab.k = S.tela + t; window.scrollTo(0, 0); }
 }
@@ -487,7 +495,7 @@ function editor(s) {
     [].forEach.call(document.querySelectorAll('[data-modo]'), function (x) { x.classList.toggle('on', x === b); });
     $('#m-ret').style.display = b.dataset.modo === 'ret' ? '' : 'none'; $('#m-foto').style.display = b.dataset.modo === 'foto' ? '' : 'none'; if (b.dataset.modo === 'foto') fDesenhar(); $('#m-lin').style.display = b.dataset.modo === 'lin' ? '' : 'none';
     if ($('#m-cor')) $('#m-cor').style.display = b.dataset.modo === 'cor' ? '' : 'none';
-    if (b.dataset.modo === 'cor') { if (!D.fechado) { D.pts = C.ini; D.fechado = true; C.hist = []; } C.sel = -1; cForm(); cDesenhar(); }
+    if (b.dataset.modo === 'cor') { if (!D.fechado) { D.pts = C.ini; D.fechado = true; C.hist = []; } C.sel = -1; C.recs = []; C.rs = -1; if (C.sub === 'rec' && !cOrto(D.pts)) document.querySelector('[data-cs=lado]').click(); cForm(); cDesenhar(); }
     if (b.dataset.modo === 'lin') dDesenhar();
   }; });
   [].forEach.call(document.querySelectorAll('[data-d]'), function (b) { b.onclick = function () { D.dir = b.dataset.d.split(',').map(Number); dDesenhar(); $('#d-med').focus(); }; });
@@ -502,9 +510,9 @@ function editor(s) {
   if (aj) { cIniciar(); C.ini = D.pts; }
 }
 // ---------------------------------------------------------------- 02/12 CORTE RÁPIDO: toca no lado (ou canto) que cortou e digita a medida
-var C = { sel: -1, modo: 'fora', hist: [] };
+var C = { sel: -1, modo: 'fora', hist: [], sub: 'lado', recs: [], rs: -1 };
 function cHtml(on) {
-  return '<div id="m-cor"' + (on ? '' : ' style="display:none"') + '><div class="info" id="c-info"></div><svg id="c-svg" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:280px;display:block;touch-action:manipulation"></svg>' +
+  return '<div id="m-cor"' + (on ? '' : ' style="display:none"') + '><div class="seg" id="c-sub"><button data-cs="lado" class="on">Lado / canto</button><button data-cs="rec">Recortar</button></div><div class="info" id="c-info"></div><svg id="c-svg" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:280px;display:block;touch-action:manipulation"></svg>' +
     '<div id="c-form"></div><button class="bt c" id="c-desf" style="margin-top:10px">↶ Desfazer corte</button></div>';
 }
 function cBB(ps) { var x = ps.map(function (p) { return p[0]; }), y = ps.map(function (p) { return p[1]; }); return [Math.min.apply(0, x), Math.min.apply(0, y), Math.max.apply(0, x), Math.max.apply(0, y)]; }
@@ -536,11 +544,12 @@ function cRet(al, x, y) {
   return h ? [e[0], f[0], e[1], f[1]] : [f[0], e[0], f[1], e[1]];
 }
 // contorno reto menos o retângulo: grade de células, fica o maior pedaço → { pts, partes }
-function cTirar(ps, R) {
+function cTirar(ps, Rs) {
+  if (typeof Rs[0] === 'number') Rs = [Rs];
   var uq = function (a) { a.sort(function (p, q) { return p - q; }); return a.filter(function (v, i) { return !i || v - a[i - 1] > 0.05; }); };
-  var xs = uq(ps.map(function (p) { return p[0]; }).concat([R[0], R[2]])), ys = uq(ps.map(function (p) { return p[1]; }).concat([R[1], R[3]]));
+  var xs = uq(ps.map(function (p) { return p[0]; }).concat([].concat.apply([], Rs.map(function (R) { return [R[0], R[2]]; })))), ys = uq(ps.map(function (p) { return p[1]; }).concat([].concat.apply([], Rs.map(function (R) { return [R[1], R[3]]; }))));
   var nx = xs.length - 1, ny = ys.length - 1, cel = [], i, j;
-  for (i = 0; i < nx; i++) { cel.push([]); for (j = 0; j < ny; j++) { var mx = (xs[i] + xs[i + 1]) / 2, my = (ys[j] + ys[j + 1]) / 2; cel[i].push(dentro(ps, mx, my) && !(mx > R[0] && mx < R[2] && my > R[1] && my < R[3]) ? -1 : 0); } }
+  for (i = 0; i < nx; i++) { cel.push([]); for (j = 0; j < ny; j++) { var mx = (xs[i] + xs[i + 1]) / 2, my = (ys[j] + ys[j + 1]) / 2; cel[i].push(dentro(ps, mx, my) && !Rs.some(function (R) { return mx > R[0] && mx < R[2] && my > R[1] && my < R[3]; }) ? -1 : 0); } }
   var partes = 0, melhor = 0, area = 0;
   for (i = 0; i < nx; i++) for (j = 0; j < ny; j++) if (cel[i][j] === -1) {
     partes++; var ar = 0, pil = [[i, j]]; cel[i][j] = partes;
@@ -566,7 +575,7 @@ function cTirar(ps, R) {
   }
   var pts = cam.map(function (p) { return [xs[p[0]], ys[p[1]]]; });
   pts = pts.filter(function (p, m) { var a = pts[(m - 1 + pts.length) % pts.length], b = pts[(m + 1) % pts.length]; return Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 1e-6; });
-  return { pts: pts, partes: partes };
+  return { pts: pts, partes: partes, furo: cArea(pts) - area > 1 };
 }
 // peça com lado inclinado/curvo: corta reto pelo lado de fora
 function cReto(ps, al, x) {
@@ -580,6 +589,14 @@ function cReto(ps, al, x) {
 }
 // corte digitado → { pts, partes } | { erro } | null (ainda sem medida)
 function cCalc() {
+  if (C.sub === 'rec') {
+    if (!C.recs.length) return null;
+    if (C.ruim) return { erro: 'Medida do recorte não cabe na peça.' };
+    var z = cTirar(D.pts, C.recs);
+    if (!z) return { erro: 'O recorte tira a peça inteira.' };
+    if (z.furo) return { erro: 'Furo fechado no meio: toque nele e use "Esticar até a borda".' };
+    return Math.abs(Math.abs(cArea(D.pts)) - cArea(z.pts)) < 1 ? { erro: 'O recorte está fora da peça.' } : z;
+  }
   var al = cAlvos(D.pts)[C.sel]; if (!al) return null;
   var bb = cBB(D.pts), x = num($('#c-x') && $('#c-x').value), y = num($('#c-y') && $('#c-y').value), dim = al.t === 'lado' && al.n[1] ? bb[3] - bb[1] : bb[2] - bb[0];
   if (!(x > 0) || (al.t === 'canto' && !(y > 0))) return null;
@@ -588,13 +605,21 @@ function cCalc() {
   var R = cRet(al, x, y), r = cOrto(D.pts) ? cTirar(D.pts, R) : cReto(D.pts, al, x);
   return r || { erro: 'O corte tira a peça inteira.' };
 }
-function cIniciar() { C = { sel: -1, modo: 'fora', hist: [] };
-  $('#c-desf').onclick = function () { if (!C.hist.length) return; D.pts = C.hist.pop(); C.sel = -1; cForm(); cDesenhar(); };
-  $('#c-svg').onclick = function (e) { var t = e.target.closest('[data-c]'); if (!t) return; C.sel = Number(t.dataset.c); cForm(); cDesenhar(); if ($('#c-x')) $('#c-x').focus(); };
+function cIniciar() { C = { sel: -1, modo: 'fora', hist: [], sub: 'lado', recs: [], rs: -1 };
+  [].forEach.call(document.querySelectorAll('[data-cs]'), function (b) { b.onclick = function () {
+    if (b.dataset.cs === 'rec' && !cOrto(D.pts)) { aviso('Peça com lado inclinado: use Lado / canto.', true, 4000); return; }
+    C.sub = b.dataset.cs; C.sel = -1; C.recs = []; C.rs = -1; C.ruim = false;
+    [].forEach.call(document.querySelectorAll('[data-cs]'), function (x) { x.classList.toggle('on', x === b); });
+    $('#c-svg').style.touchAction = C.sub === 'rec' ? 'none' : 'manipulation'; cForm(); cDesenhar();
+  }; });
+  cRecIniciar();
+  $('#c-desf').onclick = function () { if (!C.hist.length) return; D.pts = C.hist.pop(); C.sel = -1; C.recs = []; C.rs = -1; cForm(); cDesenhar(); };
+  $('#c-svg').onclick = function (e) { if (C.sub === 'rec') return; var t = e.target.closest('[data-c]'); if (!t) return; C.sel = Number(t.dataset.c); cForm(); cDesenhar(); if ($('#c-x')) $('#c-x').focus(); };
   cForm(); cDesenhar();
 }
 function cForm() {
   var al = cAlvos(D.pts)[C.sel], f = $('#c-form'); $('#c-desf').style.display = C.hist.length ? '' : 'none';
+  C.ruim = false; if (C.sub === 'rec') return cRecForm(f);
   $('#c-info').textContent = al ? (al.t === 'canto' ? 'Canto: medidas do pedaço que saiu.' : 'Lado marcado: quanto saiu ou quanto ficou?') : C.hist.length ? 'Cortou mais? Toque em outro lado. Senão, salve.' : 'Toque no lado que cortou (linha) ou no canto (bolinha) se tirou só um pedaço.';
   if (!al) { f.innerHTML = ''; return; }
   f.innerHTML = (al.t === 'canto' ? '<div class="g2"><div><label>Comprimento (mm)</label><input id="c-x" inputmode="decimal"></div><div><label>Largura (mm)</label><input id="c-y" inputmode="decimal"></div></div>'
@@ -607,7 +632,7 @@ function cForm() {
 function cOk() {
   var r = cCalc(); if (!r) { aviso('Digite a medida do corte.', true); return; }
   if (r.erro) { aviso(r.erro, true, 4000); return; }
-  var bb = cBB(r.pts); C.hist.push(D.pts); C.sel = -1;
+  var bb = cBB(r.pts); C.hist.push(D.pts); C.sel = -1; C.recs = []; C.rs = -1;
   D.pts = r.pts.map(function (p) { return [Math.round((p[0] - bb[0]) * 10) / 10, Math.round((p[1] - bb[1]) * 10) / 10]; }); D.fechado = true;
   if (r.partes > 1) aviso('O corte separou a peça: ficou o maior pedaço. Cadastre o outro em Adicionar.', false, 6000);
   cForm(); cDesenhar();
@@ -628,11 +653,70 @@ function cDesenhar() {
     g += '<path data-c="' + i + '" d="M' + P(a.a) + 'L' + P(a.b) + '" stroke="#000" stroke-opacity="0" stroke-width="' + 40 * k + '" style="cursor:pointer"/>';
   });
   al.forEach(function (a, i) {
-    if (a.t !== 'canto') return;
+    if (a.t !== 'canto' || C.sub === 'rec') return;
     g += '<circle cx="' + a.p[0] + '" cy="' + (-a.p[1]) + '" r="' + 6 * k + '" fill="' + (C.sel === i ? '#7c3aed' : '#fff') + '" stroke="#166534" stroke-width="' + 2 * k + '"/>' +
       '<circle data-c="' + i + '" cx="' + a.p[0] + '" cy="' + (-a.p[1]) + '" r="' + Math.min(20 * k, Math.max(10 * k, Math.min(w, h) * 0.3)) + '" fill="#000" fill-opacity="0" style="cursor:pointer"/>';
   });
+  if (C.sub === 'rec') { g += cRecDesenho(k); if ($('#r-erro')) $('#r-erro').textContent = r && r.erro || ''; }
   sv.innerHTML = g; dDesenhar();
+}
+// ---- Recortar: arrasta o dedo sobre cada pedaço que saiu (vários, em qualquer lugar) e confere as medidas
+function cRecIniciar() {
+  var sv = $('#c-svg'), dr = null;
+  var pos = function (e) { var m = sv.getScreenCTM(), q = sv.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; q = q.matrixTransform(m.inverse()); return { x: q.x, y: -q.y, k: 1 / m.a }; };
+  // gruda nos lados da peça e nos outros recortes
+  var gruda = function (v, e, k, fora) { var best = v, bd = 12 * k; D.pts.map(function (p) { return p[e]; }).concat([].concat.apply([], C.recs.map(function (r, i) { return i === fora ? [] : [r[e], r[e + 2]]; }))).forEach(function (c) { if (Math.abs(c - v) < bd) { bd = Math.abs(c - v); best = c; } }); return Math.round(best); };
+  var lim = function (v, e) { var bb = cBB(D.pts); return Math.max(bb[e], Math.min(bb[e + 2], v)); };
+  sv.onpointerdown = function (e) {
+    if (C.sub !== 'rec') return; e.preventDefault(); try { sv.setPointerCapture(e.pointerId); } catch (x) {}
+    var q = pos(e), em = -1; C.recs.forEach(function (r, i) { if (q.x > r[0] && q.x < r[2] && q.y > r[1] && q.y < r[3] && (em < 0 || i === C.rs)) em = i; });
+    dr = { q: q, em: em, id: e.pointerId, mover: em >= 0 && em === C.rs, r0: em >= 0 ? C.recs[em].slice() : null, novo: -1 };
+  };
+  sv.onpointermove = function (e) {
+    if (!dr || e.pointerId !== dr.id) return; var q = pos(e), k = q.k;
+    if (!dr.andou && Math.hypot(q.x - dr.q.x, q.y - dr.q.y) < 8 * k) return; dr.andou = true;
+    if (dr.mover) {
+      var w = dr.r0[2] - dr.r0[0], h = dr.r0[3] - dr.r0[1], x = dr.r0[0] + q.x - dr.q.x, y = dr.r0[1] + q.y - dr.q.y, bb = cBB(D.pts);
+      var gx = gruda(x, 0, k, C.rs), gy = gruda(y, 1, k, C.rs); if (gx === Math.round(x)) gx = gruda(x + w, 0, k, C.rs) - w; if (gy === Math.round(y)) gy = gruda(y + h, 1, k, C.rs) - h;
+      gx = Math.max(bb[0], Math.min(bb[2] - w, gx)); gy = Math.max(bb[1], Math.min(bb[3] - h, gy));
+      C.recs[C.rs] = [gx, gy, gx + w, gy + h];
+    } else {
+      if (dr.novo < 0) { C.recs.push([0, 0, 0, 0]); dr.novo = C.rs = C.recs.length - 1; }
+      var a = [lim(gruda(dr.q.x, 0, k, dr.novo), 0), lim(gruda(dr.q.y, 1, k, dr.novo), 1)], b = [lim(gruda(q.x, 0, k, dr.novo), 0), lim(gruda(q.y, 1, k, dr.novo), 1)];
+      C.recs[dr.novo] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
+    }
+    cDesenhar();
+  };
+  sv.onpointerup = sv.onpointercancel = function (e) {
+    if (!dr || e.pointerId !== dr.id) return; var d = dr; dr = null;
+    if (d.novo >= 0) { var r = C.recs[d.novo]; if (r[2] - r[0] < 1 || r[3] - r[1] < 1) { C.recs.pop(); C.rs = C.recs.length - 1; } }
+    else if (!d.andou) C.rs = d.em;
+    cForm(); cDesenhar();
+  };
+}
+function cRecForm(f) {
+  var r = C.recs[C.rs], bb = cBB(D.pts);
+  $('#c-info').textContent = r ? 'Confira as medidas do recorte ' + (C.rs + 1) + '. Arraste em outro lugar para marcar mais.' : C.recs.length ? 'Toque num recorte para mexer ou arraste para marcar mais.' : 'Arraste o dedo sobre cada pedaço que saiu.';
+  f.innerHTML = (r ? '<div class="g2"><div><label>Comprimento</label><input data-r="c" inputmode="decimal" value="' + mm(r[2] - r[0]) + '"></div><div><label>Largura</label><input data-r="l" inputmode="decimal" value="' + mm(r[3] - r[1]) + '"></div>' +
+    '<div><label>Da esquerda</label><input data-r="x" inputmode="decimal" value="' + mm(r[0] - bb[0]) + '"></div><div><label>De baixo</label><input data-r="y" inputmode="decimal" value="' + mm(r[1] - bb[1]) + '"></div></div>' +
+    '<div class="g2" style="margin-top:10px"><button class="bt c" id="r-est">Esticar até a borda</button><button class="bt c" id="r-del">Remover</button></div>' : '') +
+    (C.recs.length ? '<button class="bt" id="c-ok" style="margin-top:10px">Recortar ' + (C.recs.length > 1 ? 'os ' + C.recs.length + ' pedaços' : '') + '</button>' : '') + '<div class="info" id="r-erro" style="color:var(--vm)"></div>';
+  [].forEach.call(f.querySelectorAll('[data-r]'), function (i) { i.onfocus = function () { i.select(); }; i.oninput = function () {
+    var v = {}; [].forEach.call(f.querySelectorAll('[data-r]'), function (z) { v[z.dataset.r] = String(z.value).trim() === '' ? -1 : num(z.value); });
+    C.ruim = !(v.c > 0 && v.l > 0 && v.x >= 0 && v.y >= 0 && v.x + v.c <= bb[2] - bb[0] + 0.5 && v.y + v.l <= bb[3] - bb[1] + 0.5);
+    if (!C.ruim) C.recs[C.rs] = [bb[0] + v.x, bb[1] + v.y, bb[0] + v.x + v.c, bb[1] + v.y + v.l];
+    cDesenhar();
+  }; });
+  if ($('#r-del')) $('#r-del').onclick = function () { C.recs.splice(C.rs, 1); C.rs = -1; cForm(); cDesenhar(); };
+  if ($('#r-est')) $('#r-est').onclick = function () { // até o lado de fora mais perto
+    var t = C.recs[C.rs], d = [t[0] - bb[0], t[1] - bb[1], bb[2] - t[2], bb[3] - t[3]].map(function (v) { return v > 0.05 ? v : Infinity; }), k = d.indexOf(Math.min.apply(0, d)); if (d[k] === Infinity) return;
+    t[k] = bb[k]; cForm(); cDesenhar();
+  };
+  if ($('#c-ok')) $('#c-ok').onclick = cOk;
+}
+function cRecDesenho(k) {
+  return C.recs.map(function (r, i) { var s = i === C.rs; return '<rect x="' + r[0] + '" y="' + (-r[3]) + '" width="' + (r[2] - r[0]) + '" height="' + (r[3] - r[1]) + '" fill="#dc2626" fill-opacity=".18" stroke="' + (s ? '#7c3aed' : '#dc2626') + '" stroke-width="' + (s ? 3 : 1.5) * k + '"/>' +
+    '<text x="' + (r[0] + r[2]) / 2 + '" y="' + (-(r[1] + r[3]) / 2) + '" font-size="' + 12 * k + '" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="' + (s ? '#7c3aed' : '#b91c1c') + '">' + (s ? mm(r[2] - r[0]) + '×' + mm(r[3] - r[1]) : i + 1) + '</text>'; }).join('');
 }
 // ---------------------------------------------------------------- desenhar pela FOTO: toca/arrasta nos cantos (ajusta no esquadro sozinho)
 // e depois digita a medida real de cada linha → vira o mesmo desenho do modo Linhas (D), que salva igual
@@ -847,7 +931,7 @@ function dForma() {
 function salvar(s) {
   if ($('#m-foto') && $('#m-foto').style.display !== 'none') { aviso('Termine a foto: preencha as medidas e toque em "Usar estas medidas".', true, 4500); return; }
   var cor = !!$('#m-cor') && $('#m-cor').style.display !== 'none', lin = cor || $('#m-lin').style.display !== 'none', c, l, forma = '';
-  if (cor && cCalc()) { aviso('Toque em "Cortar" para confirmar o corte (ou apague a medida).', true, 4000); return; }
+  if (cor && cCalc()) { aviso(C.sub === 'rec' ? 'Toque em "Recortar" para confirmar (ou remova o recorte).' : 'Toque em "Cortar" para confirmar o corte (ou apague a medida).', true, 4000); return; }
   if (cor && !C.hist.length) { aviso('Toque no lado que cortou e digite a medida.', true, 4000); return; }
   if (lin) {
     var f = dForma(); if (!f) { aviso('Desenhe e feche o formato (volte ao ponto verde ou ⟲ Fechar).', true, 4000); return; }
@@ -869,7 +953,9 @@ function salvar(s) {
 
 $('#novo').onclick = function () { editor(null); };
 $('#voltar').onclick = function () {
-  if (S.tela === 'cli') clientes();
+  if (S.tela === 'cli' && CAL.pid === S.cpid && calMuds().length && !confirm('Sair sem salvar os dias marcados?')) return;
+  if (S.tela === 'cli') CAL.pid = '';
+  if (S.tela === 'cli' || S.tela === 'agenda') clientes();
   else if (S.tela === 'hist' || S.tela === 'inst') mais();
   else if (S.tela === 'ed' && S.atual && $('#titulo').textContent.indexOf('Ajustar') === 0) ver(S.atual.id);
   else if (S.lista.length) lista(); else carregar();
@@ -884,6 +970,84 @@ $('#nav').onclick = function (e) {
   modo(b.dataset.ir);
   if (b.dataset.ir === 'clientes') clientes(); else if (S.lista.length) lista(); else carregar();
 };
+// ---------------------------------------------------------------- 02/12 CALENDÁRIO das etapas (play/pausa + dias marcados à mão)
+var ETC = { projeto: '#3d8bdb', producao: '#e07b12', montagem: '#16a34a' }, MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+var CAL = { pid: '', k: 'projeto', y: 0, m: 0, mud: {}, dia: '' };
+function calDia(y, m, d) { return y + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + d).slice(-2); }
+function calHoje() { var t = new Date(); return calDia(t.getFullYear(), t.getMonth(), t.getDate()); }
+function calBr(d) { var p = d.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+function calAbre(pid) { var t = new Date(); CAL = { pid: pid, k: 'projeto', y: t.getFullYear(), m: t.getMonth(), mud: {}, dia: '' }; }
+function calMes(dl) { var t = new Date(CAL.y, CAL.m + dl, 1); CAL.y = t.getFullYear(); CAL.m = t.getMonth(); CAL.dia = ''; }
+// cel(dia) → { bg, cor, pts: [cores], n: outras obras, mud }
+function calGrade(cel) {
+  var n = new Date(CAL.y, CAL.m + 1, 0).getDate(), ini = new Date(CAL.y, CAL.m, 1).getDay(), hj = calHoje(), h = '<div class="cal-t"><button data-cm2="-1">‹</button><b>' + MESES[CAL.m] + ' ' + CAL.y + '</b><button data-cm2="1">›</button></div><div class="cal-g">' + ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(function (x) { return '<i>' + x + '</i>'; }).join('');
+  for (var i = 0; i < ini; i++) h += '<span></span>';
+  for (var d = 1; d <= n; d++) {
+    var k = calDia(CAL.y, CAL.m, d), c = cel(k);
+    h += '<button data-cd="' + k + '" class="' + (k === hj ? 'hj ' : '') + (k > hj ? 'fut ' : '') + ((ini + d - 1) % 7 % 6 === 0 ? 'fds ' : '') + (c.mud ? 'mud ' : '') + (k === CAL.dia ? 'sel' : '') + '" style="' + (c.bg ? 'background:' + c.bg + ';color:' + (c.cor || '#fff') : '') + '">' + d +
+      (c.n ? '<em>' + c.n + '</em>' : '') + '<u>' + (c.pts || []).map(function (x) { return '<s style="background:' + x + '"></s>'; }).join('') + '</u></button>';
+  }
+  return h + '</div>';
+}
+function calTem(e, dia) { var m = CAL.mud[e.k + '|' + dia], t = (e.lista || []).indexOf(dia) >= 0; return m ? m > 0 : t; }
+function calToca(c, dia) { var e = c.etapas.filter(function (x) { return x.k === CAL.k; })[0], t = (e.lista || []).indexOf(dia) >= 0, k = CAL.k + '|' + dia; if (CAL.mud[k]) delete CAL.mud[k]; else CAL.mud[k] = t ? -1 : 1; }
+function calTotal(e) { var n = (e.lista || []).length; Object.keys(CAL.mud).forEach(function (k) { if (k.split('|')[0] === e.k) n += CAL.mud[k]; }); return n; }
+function calMuds() { return Object.keys(CAL.mud).map(function (k) { var a = k.split('|'); return { k: a[0], dia: a[1], on: CAL.mud[k] > 0 }; }); }
+// obras que trabalharam no dia → [{ c, es: [etapas] }]
+function calObras(l, dia, k) { return l.map(function (c) { return { c: c, es: (c.etapas || []).filter(function (e) { return (!k || e.k === k) && (e.lista || []).indexOf(dia) >= 0; }) }; }).filter(function (x) { return x.es.length; }); }
+function calNomes(x) { return x.map(function (o) { return '<div class="cal-o"><b>' + esc((o.c.os && o.c.os.cliente) || o.c.projeto) + '</b> <small>' + esc(o.c.projeto) + '</small><span>' + o.es.map(function (e) { return '<s style="background:' + ETC[e.k] + '"></s>' + esc(e.nome); }).join(' ') + '</span></div>'; }).join(''); }
+function calEtapasHtml(c, outras, podeEditar) {
+  var mud = calMuds(), h = '<div class="cal"><div class="cal-k">' + c.etapas.map(function (e) { var n = calTotal(e); return '<button data-ck="' + e.k + '" class="' + (CAL.k === e.k ? 'on' : '') + '" style="--c:' + ETC[e.k] + '">' + esc(e.nome) + '<small>' + n + (n === 1 ? ' dia' : ' dias') + '</small></button>'; }).join('') + '</div>';
+  h += calGrade(function (dia) {
+    var r = { pts: [] };
+    c.etapas.forEach(function (e) { if (!calTem(e, dia)) return; if (e.k === CAL.k) r.bg = ETC[e.k]; else r.pts.push(ETC[e.k]); });
+    r.n = calObras(outras, dia).length; r.mud = CAL.mud[CAL.k + '|' + dia]; return r;
+  });
+  h += '<div class="cal-i">' + (podeEditar ? 'Toque no dia para marcar ou tirar. O play conta de segunda a sexta; fim de semana, marque aqui.' : 'Toque no dia para ver.') + ' Bolinha = outra etapa desta obra. Número = outras obras no mesmo dia.</div>';
+  if (CAL.dia) { var o = calObras(outras, CAL.dia); h += '<div class="cal-d"><b>' + calBr(CAL.dia) + '</b>' + (o.length ? '<div class="cal-i">Também neste dia:</div>' + calNomes(o) : '<div class="cal-i">Nenhuma outra obra neste dia.</div>') + '</div>'; }
+  if (mud.length) h += '<div class="cal-s"><button data-cs2="n">Cancelar</button><button data-cs2="s" class="pri">Salvar ' + mud.length + (mud.length === 1 ? ' dia' : ' dias') + '</button></div>';
+  return h + '</div>';
+}
+// liga os toques do calendário; redesenha com f()
+function calLigar(el, f, toca) {
+  [].forEach.call(el.querySelectorAll('[data-cm2]'), function (b) { b.onclick = function () { calMes(Number(b.dataset.cm2)); f(); }; });
+  [].forEach.call(el.querySelectorAll('[data-ck]'), function (b) { b.onclick = function () { CAL.k = b.dataset.ck; f(); }; });
+  [].forEach.call(el.querySelectorAll('[data-cd]'), function (b) { b.onclick = function () { CAL.dia = b.dataset.cd; if (toca) toca(b.dataset.cd); f(); }; });
+}
+function outrasObras(pid) { return (guardado('sm_clis') || []).filter(function (c) { return c.pid !== pid; }); }
+function calObra(c) {
+  var el = $('#cal-ob'); if (!el) return; var pode = S.adm && c.adm;
+  if (CAL.pid !== c.pid) calAbre(c.pid);
+  el.innerHTML = calEtapasHtml(c, outrasObras(c.pid), pode);
+  calLigar(el, function () { calObra(c); }, pode ? function (d) { if (d > calHoje()) { aviso('Dia que ainda não chegou.', true); return; } calToca(c, d); } : null);
+  [].forEach.call(el.querySelectorAll('[data-cs2]'), function (b) { b.onclick = function () {
+    if (b.dataset.cs2 === 'n') { CAL.mud = {}; calObra(c); return; }
+    chama('etapaDias', { pid: c.pid, dias: calMuds() }, function (r) {
+      CAL.mud = {}; etapasNovas(c, r.etapas); aviso('Dias salvos');
+    });
+  }; });
+}
+// etapas novas do servidor → tela, detalhe guardado e lista de clientes guardada
+function etapasNovas(c, es) {
+  c.etapas = es; guardar('sm_cli_' + c.pid, c);
+  var l = guardado('sm_clis'); if (l) { l.forEach(function (x) { if (x.pid === c.pid) x.etapas = es; }); guardar('sm_clis', l); }
+  if (S.tela === 'cli' && S.cpid === c.pid && $('#etc')) { $('#etc').innerHTML = etapasHtml(c); ligarEtapas(c); }
+}
+// calendário de TODAS as obras
+function agenda() {
+  S.tela = 'agenda'; cab('Calendário', true, false); calAbre(''); CAL.k = ''; agendaDesenhar();
+  ler('clientes', {}, function (r) { guardar('sm_clis', r.clientes || []); if (S.tela === 'agenda') agendaDesenhar(); });
+}
+function agendaDesenhar() {
+  var l = guardado('sm_clis') || [], fs = [['', 'Todas'], ['projeto', 'Projeto'], ['producao', 'Produção'], ['montagem', 'Montagem']], mes = calDia(CAL.y, CAL.m, 1).slice(0, 8);
+  var h = '<div class="box cal"><div class="cal-k">' + fs.map(function (f) { return '<button data-ck="' + f[0] + '" class="' + (CAL.k === f[0] ? 'on' : '') + '" style="--c:' + (ETC[f[0]] || '#14304f') + '">' + f[1] + '</button>'; }).join('') + '</div>' +
+    calGrade(function (d) { var o = calObras(l, d, CAL.k), es = {}; o.forEach(function (x) { x.es.forEach(function (e) { es[e.k] = 1; }); }); return { bg: o.length > 1 ? '#fde68a' : o.length ? '#dbeafe' : '', cor: '#1f2328', n: o.length > 1 ? o.length : 0, pts: Object.keys(es).map(function (k) { return ETC[k]; }) }; }) +
+    '<div class="cal-i">Amarelo = 2 ou mais obras no mesmo dia. Toque no dia para ver.</div>' +
+    (CAL.dia ? '<div class="cal-d"><b>' + calBr(CAL.dia) + '</b>' + (calNomes(calObras(l, CAL.dia, CAL.k)) || '<div class="cal-i">Nenhuma obra neste dia.</div>') + '</div>' : '') + '</div>';
+  var ob = l.map(function (c) { var ds = {}; (c.etapas || []).forEach(function (e) { if (!CAL.k || e.k === CAL.k) (e.lista || []).forEach(function (d) { if (d.indexOf(mes) === 0) ds[d] = 1; }); }); return { c: c, n: Object.keys(ds).length }; }).filter(function (x) { return x.n; }).sort(function (a, b) { return b.n - a.n; });
+  if (ob.length) h += '<div class="cli-g">Dias no mês por obra</div><div class="box" style="padding:2px 14px">' + ob.map(function (x) { return '<div class="li"><span>' + esc(x.c.os.cliente || x.c.projeto) + ' · ' + esc(x.c.projeto) + '</span><b>' + dias(x.n) + '</b></div>'; }).join('') + '</div>';
+  $('#app').innerHTML = h; calLigar($('#app'), agendaDesenhar, null);
+}
 function mais() {
   S.tela = 'mais'; cab('Mais', false, false);
   $('#app').innerHTML = '<div class="box" style="display:flex;align-items:center;gap:14px">' + ic('conta') + '<div><b>' + esc(S.nome) + '</b><div class="info" style="margin:0">' + (S.adm ? 'Administrador' : 'Funcionário') + '</div></div></div>' +
@@ -920,7 +1084,8 @@ function guardado(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'
 function clisDesenhar(l) {
   {
     if (!l.length) { $('#app').innerHTML = '<div class="vazio">Nenhum projeto com OS ainda.<br>No SketchUp: escolha a OS na Central e salve o arquivo.</div>'; return; }
-    var h = '<div class="barra"><span class="lupa">⌕</span><input id="cb" placeholder="Buscar cliente, OS, projeto…" value="' + esc(S.cbusca || '') + '"></div><div id="cls"></div>';
+    var h = '<div class="barra"><span class="lupa">⌕</span><input id="cb" placeholder="Buscar cliente, OS, projeto…" value="' + esc(S.cbusca || '') + '"></div><button class="bt o" id="cl-cal" style="margin:10px 0 0">Calendário das obras</button><div id="cls"></div>';
+    setTimeout(function () { if ($('#cl-cal')) $('#cl-cal').onclick = agenda; }, 0);
     $('#app').innerHTML = h;
     var desenha = function () {
       var q = (S.cbusca || '').toLowerCase(), g = null, out = '';
@@ -940,15 +1105,15 @@ function clisDesenhar(l) {
 }
 function dias(n) { return n + (Number(n) === 1 ? ' dia' : ' dias'); }
 function situacao(es) { // [texto, rodando]
-  var r = es.filter(function (e) { return e.rodando; }), p = es.filter(function (e) { return e.periodos; });
+  var r = es.filter(function (e) { return e.rodando; }), p = es.filter(function (e) { return e.periodos || e.dias; });
   if (r.length) return [r.map(function (e) { return 'Em ' + e.nome.toLowerCase() + ' · ' + dias(e.dias); }).join(' / '), true];
   return [p.length ? p[p.length - 1].nome + ' em pausa · ' + dias(p[p.length - 1].dias) : 'Não iniciado', false];
 }
 function etapasHtml(c) {
   return '<div class="box" style="padding:0">' + c.etapas.map(function (e) {
-    var st = e.rodando ? 'Desde ' + esc(e.desde) : e.periodos ? 'Em pausa ' + esc(e.desde) : 'Não iniciado';
-    return '<div class="etl' + (e.rodando ? ' on' : '') + '"><div><b>' + esc(e.nome) + '</b><small>' + st + '</small></div><div class="dd">' + (e.periodos || e.rodando ? dias(e.dias) : '') + '</div>' +
-      (S.adm && c.adm ? '<button data-k="' + e.k + '">' + (e.rodando ? 'Pausar' : e.periodos ? 'Retomar' : 'Iniciar') + '</button>' : '') + '</div>';
+    var st = e.rodando ? 'Desde ' + esc(e.desde) : e.periodos ? 'Em pausa ' + esc(e.desde) : e.dias ? 'Dias marcados no calendário' : 'Não iniciado';
+    return '<div class="etl' + (e.rodando ? ' on' : '') + '"><div><b>' + esc(e.nome) + '</b><small>' + st + '</small></div><div class="dd">' + (e.dias || e.periodos ? dias(e.dias) : '') + '</div>' +
+      (S.adm && c.adm ? '<button data-k="' + e.k + '">' + (e.rodando ? '⏸ Pausar' : e.periodos ? '▶ Retomar' : '▶ Iniciar') + '</button>' : '') + '</div>';
   }).join('') + '</div>';
 }
 var TIPOS = [['chapa', 'Chapas'], ['fita', 'Fitas de borda'], ['ferragem', 'Ferragens'], ['outro', 'Outros itens']];
@@ -996,7 +1161,7 @@ function cliDesenhar(c) {
   S.cli = c;
   cab((c.os.cliente || c.projeto), true, false);
   var abas = [['etapas', 'Etapas'], ['cortes', 'Cortes'], ['mat', 'Materiais'], ['3d', '3D']], a = S.aba || 'etapas', h = '', pm = null;
-  if (a === 'etapas') h = '<div id="etc">' + etapasHtml(c) + '</div><div class="info">Atualizado ' + esc(c.atualizado) + '</div>';
+  if (a === 'etapas') h = '<div id="etc">' + etapasHtml(c) + '</div><div class="box" id="cal-ob"></div><div class="info">Atualizado ' + esc(c.atualizado) + '</div>';
   else if (a === 'cortes') {
     var gs = {};
     (c.planos || []).forEach(function (p) { var m = gs[p.material] = gs[p.material] || {}, e = p.std || '—'; (m[e] = m[e] || []).push(p); });
@@ -1018,11 +1183,12 @@ function cliDesenhar(c) {
   if (a === 'etapas') ligarEtapas(c);
 }
 function ligarEtapas(c) {
+  calObra(c);
   [].forEach.call(document.querySelectorAll('#etc button[data-k]'), function (b) {
     b.onclick = function () {
       var pausar = b.textContent.indexOf('Pausar') >= 0;
       if (pausar && !confirm('Pausar esta etapa?')) return;
-      chama('etapa', { pid: c.pid, k: b.dataset.k }, function (r) { c.etapas = r.etapas; guardar('sm_cli_' + c.pid, c); if ($('#etc')) $('#etc').innerHTML = etapasHtml(c); ligarEtapas(c); aviso('Salvo'); });
+      chama('etapa', { pid: c.pid, k: b.dataset.k }, function (r) { etapasNovas(c, r.etapas); aviso('Salvo'); });
     };
   });
 }
