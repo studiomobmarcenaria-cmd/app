@@ -1,0 +1,261 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>Studio Mob 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: tela cheia 3D; barra superior com o projeto; barra de ferramentas embaixo, ao alcance do polegar. Acento amarelo trena. */
+:root{
+  --bg:#ECEBE7; --panel:#FFFFFF; --ink:#1D2023; --muted:#6A6F75; --line:#DAD8D2;
+  --accent:#F2B705; --accent-ink:#221B00; --scene:#E6E4DF; --shadow:0 6px 24px rgba(20,22,25,.14);
+  --font-ui:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#131517; --panel:#1E2124; --ink:#ECEDEE; --muted:#9BA1A7; --line:#2F3337;
+  --accent:#F5C21B; --accent-ink:#221B00; --scene:#1A1D20; --shadow:0 6px 24px rgba(0,0,0,.5); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131517; --panel:#1E2124; --ink:#ECEDEE; --muted:#9BA1A7; --line:#2F3337;
+  --accent:#F5C21B; --accent-ink:#221B00; --scene:#1A1D20; --shadow:0 6px 24px rgba(0,0,0,.5); color-scheme:dark}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:var(--scene)}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;gap:8px;align-items:center;
+  padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
+.top>*{pointer-events:auto}
+.proj{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;box-shadow:var(--shadow);text-align:left}
+.mark{flex:none;width:30px;height:30px;border-radius:8px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:12px;letter-spacing:.04em}
+.proj-t{min-width:0}
+.proj-t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj-t small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibtn{flex:none;height:48px;min-width:48px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);display:grid;place-items:center;padding:0 12px;font-weight:600;font-size:13px}
+.hud{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 70px);z-index:4;display:flex;align-items:center;gap:6px;
+  background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:6px 6px 6px 16px;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+.hud .v{font-family:var(--font-num);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hud .s{font-family:var(--font-num);font-size:11px;opacity:.75;white-space:nowrap}
+.hud .txt{display:flex;flex-direction:column;min-width:0;line-height:1.15;padding-right:4px}
+.hud button{border:0;background:rgba(0,0,0,.1);border-radius:999px;height:38px;padding:0 12px;font-weight:600;font-size:13px;color:var(--accent-ink);white-space:nowrap}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px);padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));pointer-events:none}
+.tools{pointer-events:auto;margin:0 auto;max-width:600px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:6px;box-shadow:var(--shadow)}
+.tool{border:0;background:transparent;border-radius:14px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;color:var(--muted);min-width:0}
+.tool svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tool[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.tool.trena[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.pop{pointer-events:auto;margin:0 auto 8px;max-width:520px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);border-radius:999px;height:44px;padding:0 18px;font-weight:600;font-size:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 146px);z-index:12;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13.5px;max-width:calc(100% - 32px);text-align:center;box-shadow:var(--shadow);transition:opacity .25s;pointer-events:none}
+.toast.off{opacity:0}
+.toast .num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.scrim{position:fixed;inset:0;z-index:8;background:rgba(10,12,14,.38);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:560px;max-height:78%;overflow:auto;background:var(--panel);border-radius:22px 22px 0 0;
+  padding-top:18px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px);padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px;-webkit-user-select:text;user-select:text}
+.sheet h2{margin:0;font-size:18px;text-wrap:balance}
+.sheet p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45;max-width:62ch}
+.big{border:0;border-radius:14px;height:54px;font-weight:700;font-size:15px;background:var(--accent);color:var(--accent-ink)}
+.big.alt{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.steps{margin:0;padding-left:20px;color:var(--muted);font-size:13px;line-height:1.55}
+.steps b{color:var(--ink);font-weight:600}
+.list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .n{flex:none;width:28px;height:28px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--font-num);font-size:12px;font-weight:700}
+.row .m{flex:1;min-width:0}
+.row .m b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:16px}
+.row .m small{display:block;color:var(--muted);font-family:var(--font-num);font-size:11.5px}
+.row button{border:1px solid var(--line);background:transparent;border-radius:10px;height:36px;padding:0 12px;font-size:13px}
+.empty{color:var(--muted);font-size:13.5px;padding:8px 0}
+.ret{position:fixed;left:0;top:0;width:28px;height:28px;border:2px solid var(--accent);border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none;z-index:4}
+.selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:5;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 14px;box-shadow:var(--shadow);max-width:calc(100% - 32px);font-size:13.5px}
+.selbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.selbar button{border:0;background:var(--ink);color:var(--bg);border-radius:999px;height:36px;padding:0 14px;font-weight:600;font-size:13px;flex:none}
+.back{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.load{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:var(--scene);color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+/* buscar peça */
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.fld label{font-size:12px;font-weight:600;color:var(--muted)}
+.fld input,.fld select{height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);min-width:0;width:100%}
+.flin{display:flex;gap:8px;align-items:flex-end}
+.ou{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}.ou:before,.ou:after{content:"";flex:1;border-top:1px solid var(--line)}
+.bq{flex:none;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:700;padding:0 14px}
+.row.hit{cursor:pointer}.row .cod{flex:none;min-width:34px;height:34px;border-radius:9px;background:#e11d48;color:#fff;display:grid;place-items:center;font-weight:700;padding:0 6px;font-size:13px}
+.row .m b.nm{font-family:var(--font-ui);font-size:14.5px}
+.scan{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.scan video{width:100%;height:100%;object-fit:cover}
+.scan .mira{position:absolute;width:62vmin;height:62vmin;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+.scan .dica{position:absolute;top:calc(env(safe-area-inset-top,0px) + 24px);left:16px;right:16px;text-align:center;color:#fff;font-size:15px;font-weight:600}
+.scan button{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);height:52px;padding:0 28px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:700;font-size:15px}
+/* explodir (vista explodida do nível aberto) */
+.explode{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 72px);z-index:5;display:flex;flex-direction:column;gap:6px;
+  background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:8px 14px;box-shadow:var(--shadow);width:min(460px,calc(100% - 32px));font-size:13.5px;font-weight:600}
+.explode .exlin{display:flex;align-items:center;gap:10px}
+.extags{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.extags button{height:30px;padding:0 10px;font-size:12.5px;flex:none}
+.extags small{display:none}
+.explode input{flex:1;accent-color:var(--accent);height:28px}
+.explode b{font-family:var(--font-num);min-width:40px;text-align:right}
+/* tags (camadas do SketchUp): ligar/desligar */
+.tagsbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tagsbox small{width:100%;color:var(--muted);font-size:12px;font-weight:600}
+.tagsbox button{border:1px solid var(--line);background:var(--ink);color:var(--bg);border-radius:999px;height:34px;padding:0 12px;font-size:13px;font-weight:600}
+.tagsbox button.off{background:var(--panel);color:var(--muted);text-decoration:line-through}
+/* estrutura do projeto */
+.trilha{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.trilha button{border:1px solid var(--line);background:var(--panel);border-radius:999px;height:34px;padding:0 12px;font-size:13px;font-weight:600}
+.trilha button.at{background:var(--ink);color:var(--bg);border-color:transparent}
+.trilha span{color:var(--muted)}
+.row.no{cursor:pointer}
+.row.no .ic{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:16px;background:var(--line)}
+.row.no .m b{font-family:var(--font-ui);font-size:15px}
+.row.no .vai{flex:none;color:var(--muted);font-size:22px;padding:0 4px}
+.row.no.sel{background:rgba(242,183,5,.14)}
+.bqlab{position:relative;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.bqlab input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
+.qrdica{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45}
+.qrdica b{color:#7c2d12}
+.hlbar{background:#e11d48!important;color:#fff;border-color:transparent!important}
+.hlbar button{background:#fff!important;color:#e11d48!important}
+/* cartão da peça buscada (acima da barra "Limpar") */
+.hlcard{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 146px);z-index:6;
+  width:min(420px,calc(100% - 32px));background:var(--panel);border:1px solid var(--line);border-left:5px solid #e11d48;
+  border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:13.5px;line-height:1.45}
+.hlcard .hc-t{display:flex;gap:8px;align-items:center;margin-bottom:4px;font-size:15px}
+.hlcard .hc-t .cod{background:#e11d48;color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;flex:none}
+.hlcard small{color:var(--muted);font-weight:600}
+.hlcard .hc-ig{color:#e11d48;font-weight:600;margin-top:2px}
+</style>
+
+<canvas id="c" aria-label="Modelo 3D"></canvas>
+
+<div class="ret" id="ret" hidden></div>
+<div class="hlcard" id="hlCard" hidden></div>
+<div class="selbar" id="selbar" hidden><span id="selTxt"></span><button id="selClear">Limpar</button></div>
+<header class="top">
+  <button class="ibtn back" id="btnBack" hidden>‹ Sair</button>
+  <button class="proj" id="btnProj" aria-label="Abrir projeto">
+    <span class="mark">SM</span>
+    <span class="proj-t"><b id="pNome">Carregando…</b><small id="pInfo">Studio Mob · Visualizador 3D</small></span>
+  </button>
+  <button class="ibtn" id="btnTree" aria-label="Estrutura do projeto" title="Ambientes, módulos e peças"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="5" rx="1"/><rect x="14" y="10" width="7" height="5" rx="1"/><rect x="14" y="17" width="7" height="4" rx="1"/><path d="M6.5 8v10.5H14M6.5 12.5H14"/></svg></button>
+  <button class="ibtn" id="btnOpen">Abrir</button>
+</header>
+
+<div class="hud" id="hud" hidden>
+  <span class="txt"><span class="v" id="hudV">Toque o 1º ponto</span><span class="s" id="hudS">encaixa nos cantos das peças</span></span>
+  <button id="hudUndo">Desfazer</button>
+  <button id="hudList">Lista <span id="hudN">0</span></button>
+</div>
+
+<div class="toast off" id="toast" role="status"></div>
+
+<div class="explode" id="explode" hidden>
+  <div class="exlin">
+    <span>💥 Explodir</span>
+    <input type="range" id="exR" min="0" max="100" value="0" aria-label="Quanto explodir">
+    <b id="exV">0%</b>
+  </div>
+  <div class="tagsbox extags" id="exTags" hidden></div>
+</div>
+
+<nav class="bar">
+  <div class="pop" id="views" hidden>
+    <button class="chip" data-v="iso">3D</button>
+    <button class="chip" data-v="frente">Frente</button>
+    <button class="chip" data-v="lado">Lado</button>
+    <button class="chip" data-v="topo">Topo</button>
+  </div>
+  <div class="tools">
+    <button class="tool" id="tNav" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>Girar</button>
+    <button class="tool trena" id="tTrena" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><circle cx="9.5" cy="12" r="2.5"/><path d="M16 15h5v3h-5M19 15v-2"/></svg>Trena</button>
+    <button class="tool" id="tPortas" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="10" height="18" rx="1"/><path d="M14 4.5l6 2.5v12l-6 2.5"/><circle cx="11" cy="12" r=".6"/></svg><span id="tPortasL">Abrir</span></button>
+    <button class="tool" id="tFrentes" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><rect x="6" y="6" width="5.5" height="12" rx=".5" stroke-dasharray="2 1.5"/><rect x="12.5" y="6" width="5.5" height="12" rx=".5" stroke-dasharray="2 1.5"/></svg><span id="tFrentesL">Frentes</span></button>
+    <button class="tool" id="tVistas" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Vistas</button>
+    <button class="tool" id="tXray" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="12" height="12" rx="1"/><rect x="8" y="8" width="12" height="12" rx="1" stroke-dasharray="2 2"/></svg>Raio-X</button>
+    <button class="tool" id="tBusca" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Buscar</button>
+    <button class="tool" id="tPdf" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6M9 9h3"/></svg>PDF</button>
+  </div>
+</nav>
+
+<input type="file" id="file" hidden>
+
+<div class="scrim" id="sOpen" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="hOpen">
+    <h2 id="hOpen">Abrir projeto do SketchUp</h2>
+    <ol class="steps">
+      <li>No SketchUp: <b>Extensões › Visualizador 3D (Studio Mob) › Exportar para celular</b>. Com algo selecionado, exporta só a seleção.</li>
+      <li>Mande o <b>.json</b> para o celular (WhatsApp, Drive, AirDrop ou e-mail) e salve em Arquivos.</li>
+      <li>Toque em <b>Escolher arquivo</b> abaixo.</li>
+    </ol>
+    <p>Portas, gavetas, basculantes e portas de correr são reconhecidas pelo nome do componente (Porta 1, Frente Gaveta 1, Gaveta…).</p>
+    <button class="big" id="pick">Escolher arquivo</button>
+    <button class="big alt" id="loadDemo">Ver exemplo (Balcão 1200)</button>
+  </div>
+</div>
+
+<div class="scrim" id="sMeas" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="hMeas">
+    <h2 id="hMeas">Medições</h2>
+    <div class="list" id="mList"></div>
+    <button class="big alt" id="mClear">Apagar todas</button>
+  </div>
+</div>
+
+<div class="scrim" id="sBusca" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="hBusca">
+    <h2 id="hBusca">Buscar peça</h2>
+    <div class="flin">
+      <div class="fld"><label for="bCod">Código da etiqueta</label><input id="bCod" placeholder="Ex.: A, B12" autocapitalize="characters" autocomplete="off" enterkeyhint="search"></div>
+      <!-- o toque vai direto no campo de foto (label + input): o Chrome abre a câmera mesmo com o arquivo vindo do WhatsApp -->
+      <label class="bq bqlab" id="bQr">📷 Fotografar QR<input type="file" id="bQrFoto" accept="image/*" capture="environment"></label>
+    </div>
+    <p style="margin:-4px 0 0;font-size:12.5px">Toque em <b>Fotografar QR</b>, tire a foto da etiqueta (QR inteiro e nítido) e confirme: a peça aparece sozinha.</p>
+    <div class="qrdica" id="bQrDica" hidden></div>
+    <div class="ou">ou</div>
+    <div class="fld"><label for="bMat">Material</label><select id="bMat"></select></div>
+    <div class="flin">
+      <div class="fld"><label for="bMed">Medida aproximada (mm)</label><input id="bMed" placeholder="700 x 500" inputmode="decimal" enterkeyhint="search"></div>
+      <div class="fld" style="flex:none;width:84px"><label for="bTol">Folga ±</label><input id="bTol" value="10" inputmode="numeric"></div>
+    </div>
+    <button class="big" id="bIr">Buscar</button>
+    <div class="list" id="bRes"></div>
+    <button class="big alt" id="bTodas" hidden>Mostrar todas no 3D</button>
+  </div>
+</div>
+<div class="scrim" id="sTree" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="hTree">
+    <h2 id="hTree">Estrutura do projeto</h2>
+    <div id="tTags" class="tagsbox" hidden></div>
+    <div class="trilha" id="tTrilha"></div>
+    <div class="list" id="tLista"></div>
+    <div class="flin"><button class="big alt" id="tTudo" style="flex:1">Mostrar tudo</button><button class="big" id="tVer" style="flex:1">Ver no 3D</button></div>
+  </div>
+</div>
+<div class="scan" id="scan" hidden>
+  <video id="scanV" playsinline muted></video><div class="mira"></div>
+  <div class="dica" id="scanD">Aponte para o QR da etiqueta</div>
+  <button id="scanX">Cancelar</button>
+</div>
+
+<div class="load" id="load">Carregando o visualizador…</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jsQR.js"></script>
+<script>
+// Studio Mob 3D no celular (02/12): visualizador fica no app (cache); só os dados do projeto vêm do Apps Script.
+(function(){
+  var APP='https://script.google.com/macros/s/AKfycbzc9nRjN4tF26O0J9_z3LDD0soZhwo8b_LUwgKxuhA4qEaKXYckVGQz64I5-q7saGo/exec';
+  var q=new URLSearchParams(location.search), p=q.get('p')||'';
+  function rodar(){var s=document.createElement('script');s.src='3d.js';document.body.appendChild(s);}
+  if(!p){rodar();return;}
+  fetch(APP+'?d3='+encodeURIComponent(p)).then(function(r){return r.json();}).then(function(d){
+    if(d&&d.malhas){window.SMV_DATA=d;if(d.nome)document.title=d.nome+' · Studio Mob 3D';}
+    else{var l=document.getElementById('load');if(l)l.textContent=(d&&d.erro)||'3D não encontrado';return;}
+    rodar();
+  }).catch(function(){var l=document.getElementById('load');if(l)l.textContent='Sem conexão. Tente de novo.';});
+})();
+</script>
+</body></html>
