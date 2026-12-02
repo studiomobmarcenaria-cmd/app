@@ -98,17 +98,49 @@ header .sm{cursor:pointer;position:relative}header .sm:after{content:'▾';posit
 .sec{font-size:12px;font-weight:800;color:var(--cz);text-transform:uppercase;letter-spacing:.05em;margin:16px 2px 6px}
 .li{display:flex;gap:10px;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eaeef2;font-size:14px}.li:last-child{border-bottom:0}.li b{white-space:nowrap}
 .lk{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;margin-top:8px;color:var(--tx);text-decoration:none;font-weight:600;background:#fff}.lk small{margin-left:auto;color:var(--cz);font-weight:400}
+/* 02/12 layout limpo: barra embaixo, azul = ação principal, vermelho = descartar, resto neutro */
+body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+body.sn{padding-bottom:env(safe-area-inset-bottom)}body.sn #nav{display:none}
+label{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600}
+header .sm{cursor:default}header .sm:after{content:none}
+svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+#nav button{flex:1;border:0;background:none;padding:9px 0 8px;font:600 12px "Segoe UI",system-ui,sans-serif;color:var(--cz);display:flex;flex-direction:column;align-items:center;gap:2px}
+#nav button.on{color:var(--az)}
+#novo{position:fixed;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:7;width:56px;height:56px;border:0;border-radius:50%;background:var(--az);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px #0004}
+#msg{bottom:calc(80px + env(safe-area-inset-bottom))}
+.bt.v,.bt.l{background:var(--az)}.bt{box-shadow:none}#e-salvar{box-shadow:0 6px 18px #0003}
+.bt.o{background:#fff;color:var(--az);border:1.5px solid var(--az)}.bt.x{background:#fff;color:var(--vm);border:1px solid #fecaca}
+.qrb{border:1px solid var(--bd);background:#fff;color:var(--cz);border-radius:10px;padding:0 13px;margin-bottom:10px}
+.lin{background:#fff;border:1px solid var(--bd);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.lin>.cabe{display:flex;align-items:center;gap:10px;padding:15px 14px;cursor:pointer;font-weight:600;font-size:15px;user-select:none}
+.lin>.cabe i{margin-left:auto;font-style:normal;font-weight:400;font-size:13px;color:var(--cz);white-space:nowrap}
+.lin>.cabe .sv{color:#b1bac4;transition:transform .15s}.lin.ab>.cabe .sv{transform:rotate(90deg)}
+.lin>.dentro{padding:0 12px 10px}
+.esps{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:10px}
+.esp{border:1px solid var(--bd);background:#fff;border-radius:99px;padding:9px 15px;font:600 14px "Segoe UI",system-ui,sans-serif;color:var(--tx)}
+.esp small{color:var(--cz);font-weight:400;margin-left:4px}.esp.on{background:var(--az);border-color:var(--az);color:#fff}.esp.on small{color:#fffc}
+.lin .card{border:0;border-top:1px solid #eaeef2;border-radius:0;box-shadow:none;margin:0;padding:10px 2px}
+.card .m{font-size:14px;font-weight:400;color:var(--cz)}.card .n{font-weight:700}.card .fig{width:70px;height:52px}.card .fig svg{width:64px;height:46px}
+.cli-g{text-transform:none;letter-spacing:0;font-weight:700;font-size:14px;color:var(--cz)}
+.sit{margin-top:5px;font-size:13px;color:var(--cz)}.sit.on{color:var(--az);font-weight:600}
+.abas{display:flex;border-bottom:1px solid var(--bd);margin:0 -14px 14px;padding:0 6px;position:sticky;top:52px;background:var(--fd);z-index:4}
+.abas button{flex:1;border:0;background:none;padding:12px 2px;font:600 14px "Segoe UI",system-ui,sans-serif;color:var(--cz);border-bottom:2px solid transparent}
+.abas button.on{color:var(--az);border-color:var(--az)}
+.etl{display:flex;align-items:center;gap:12px;padding:14px;border-top:1px solid #eaeef2}.etl:first-child{border-top:0}
+.etl b{display:block}.etl small{color:var(--cz)}.etl .dd{margin-left:auto;text-align:right;font-weight:700;white-space:nowrap}.etl.on b,.etl.on .dd{color:var(--az)}
+.etl button{border:1px solid var(--bd);background:#fff;border-radius:9px;padding:9px 12px;font:600 13px "Segoe UI",system-ui,sans-serif;color:var(--az)}
+.pl{border-top:1px solid #eaeef2;padding:11px 2px}.pl a{color:var(--tx);text-decoration:none;display:flex;align-items:center;gap:10px}.pl a small{margin-left:auto;color:var(--cz)}
+details>summary{cursor:pointer;list-style:none;color:var(--cz);font-size:14px;font-weight:600;padding:12px 0 2px}details>summary::-webkit-details-marker{display:none}
+details>summary:after{content:' ▾'}details[open]>summary:after{content:' ▴'}
+.mit{display:flex;align-items:center;gap:14px;width:100%;border:0;border-top:1px solid #eaeef2;background:none;padding:16px 4px;font:600 15px "Segoe UI",system-ui,sans-serif;color:var(--tx);text-align:left}.mit:first-child{border-top:0}.mit svg{color:var(--cz)}
 </style></head><body>
-<header><button id="voltar" style="display:none">‹</button><span class="sm">SM</span><h1 id="titulo">Estoque de sobras</h1><button id="hist" title="Histórico">🕘</button><button id="novo">＋ Adicionar</button></header>
-<div id="inst" style="display:none;background:#e8f0fe;padding:10px 14px;text-align:center"><a id="instb" target="_top" style="display:inline-block;background:var(--az);color:#fff;border-radius:9px;padding:10px 16px;font-weight:700;text-decoration:none;cursor:pointer"></a></div>
+<header><button id="voltar" style="display:none" aria-label="Voltar">‹</button><span class="sm">SM</span><h1 id="titulo">Estoque</h1></header>
+<div id="inst" style="display:none;background:#e8f0fe;padding:9px 14px;font-size:14px;justify-content:center;gap:14px"><span>Este celular ainda não tem o app.</span><a id="instb" style="color:var(--az);font-weight:700;cursor:pointer">Instalar</a></div>
 <main id="app"><div class="vazio">Carregando…</div></main>
+<button id="novo" style="display:none" aria-label="Adicionar sobra"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="msg"></div>
-<div id="menu"><div class="pn"><b>Studio Mob</b>
-  <button class="it" data-ir="estoque"><span>♻</span>Estoque de sobras</button>
-  <button class="it" data-ir="clientes"><span>👥</span>Clientes</button>
-  <button class="it" data-ir="instalar"><span>📲</span>Instalar no celular</button>
-  <button class="it" data-ir="sair"><span>🚪</span>Sair da conta</button>
-</div></div>
+<nav id="nav"><button data-ir="estoque"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>Estoque</button><button data-ir="clientes"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.5 3.5 0 010 6.5M18 14.5c2 .8 3 2.700 3 5.500"/></svg>Clientes</button><button data-ir="mais"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mais</button></nav>
 <script>/* Studio Mob 02/12: tela fica no aparelho (abre na hora); dados pela API do Apps Script */ window.SM_API='https://script.google.com/macros/s/AKfycbzc9nRjN4tF26O0J9_z3LDD0soZhwo8b_LUwgKxuhA4qEaKXYckVGQz64I5-q7saGo/exec';</script>
 <script>
 // 02/12 VELOCIDADE: no app instalado (GitHub, window.SM_API) a tela já está no aparelho e os dados vêm por fetch
@@ -117,12 +149,17 @@ var API = window.SM_API || '';
 var ID0 = API ? (new URLSearchParams(location.search).get('id') || '').replace(/[^A-Za-z0-9]/g, '') : '__ID__';
 // 02/12: link antigo (script.google.com) não instala → botão leva ao github.io; no github.io o botão instala direto
 var APP_URL = 'https://studiomobmarcenaria-cmd.github.io/app/', PROMPT = null;
-function botaoInst(txt, href, fn) { var b = $('#instb'); b.textContent = txt; if (href) b.href = href; b.onclick = fn || null; $('#inst').style.display = 'block'; }
-function pedirInst() { if (!PROMPT) return; var p = PROMPT; PROMPT = null; $('#inst').style.display = 'none'; p.prompt(); }
-if (API) {
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); PROMPT = e; botaoInst('📲 Instalar o app neste celular', '', pedirInst); });
-  window.addEventListener('appinstalled', function () { PROMPT = null; $('#inst').style.display = 'none'; });
-} else setTimeout(function () { botaoInst('📲 Abrir o app novo (instala no celular)', APP_URL + (ID0 && ID0.indexOf('__') !== 0 ? '?id=' + ID0 : '')); }, 0);
+var INSTALADO = (function () { try { return !!navigator.standalone || matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } })();
+var IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+// faixa só para quem não instalou (Android avisa pelo navegador; iPhone não avisa) e só nas telas principais
+function faixa() { $('#inst').style.display = !INSTALADO && (PROMPT || IOS) && (['lista', 'clis'].indexOf(S.tela) >= 0 || (PROMPT && S.tela === 'espera')) ? 'flex' : 'none'; }
+function pedirInst() { if (!PROMPT) return; var p = PROMPT; PROMPT = null; faixa(); p.prompt(); }
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); PROMPT = e; faixa(); });
+window.addEventListener('appinstalled', function () { PROMPT = null; INSTALADO = true; faixa(); });
+var IC = {
+  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6v-2', hist: 'M12 7v5l3 2M4 12a8 8 0 108-8 8 8 0 00-7 4M5 4v4h4', inst: 'M12 4v11M8 11l4 4 4-4M5 20h14',
+  sair: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9', doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5', sv: 'M9 6l6 6-6 6', cubo: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', conta: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' };
+function ic(n, c) { return '<svg class="ic ' + (c || '') + '" viewBox="0 0 24 24"><path d="' + IC[n] + '"/></svg>'; }
 var CLIENT_ID = '1070084654965-sp8sst0aidu4ah0ejihgqjk0oe50mtal.apps.googleusercontent.com';
 var S = { tok: (function () { try { return localStorage.getItem('sm_ses') || ''; } catch (e) { return ''; } })(), adm: false, nome: (function () { try { return localStorage.getItem('sm_nome') || ''; } catch (e) { return ''; } })(), lista: [], mat: '', busca: '', todas: false, ab: {}, tela: 'lista', atual: null };
 var $ = function (s) { return document.querySelector(s); };
@@ -164,8 +201,8 @@ function entrar() {
     try { localStorage.setItem('sm_adm', S.adm ? '1' : '0'); } catch (e) {}
     if (r.estado === 'aprovado') setTimeout(adiantar, 300); // 02/12: já busca clientes e detalhes em segundo plano
     var temId = temId0;
-    if (r.estado === 'aprovado' && !temId && S.modo === 'clientes') clientes(); // 02/12: abre onde parou (menu do SM)
-    else if (r.estado === 'aprovado') { if (temId) modo('estoque'); carregar(function () { if (temId) ver(ID0); else lista(); }); }
+    if (r.estado === 'aprovado' && !temId && S.modo === 'clientes') { if (['lista', 'clis', 'espera'].indexOf(S.tela) >= 0) clientes(); } // 02/12: abre onde parou (menu do SM)
+    else if (r.estado === 'aprovado') { if (temId) modo('estoque'); carregar(function () { if (temId) ver(ID0); else if (['lista', 'espera'].indexOf(S.tela) >= 0) lista(); }); }
     else aguardar(r.estado);
   });
 }
@@ -175,7 +212,7 @@ function esquecer() { // apaga sessão e dados guardados no aparelho
 }
 function login() {
   clearTimeout(S.poll); esquecer(); S.tela = 'espera';
-  $('#titulo').textContent = 'Studio Mob'; $('#voltar').style.display = 'none'; $('#novo').style.display = 'none'; $('#hist').style.display = 'none';
+  cab('Studio Mob', false, false);
   $('#app').innerHTML = '<div class="box" style="text-align:center;padding:30px 16px"><div style="font-size:40px">🔐</div><div class="big" style="font-size:19px;margin:6px 0">Entre com sua conta Google</div><div class="info" style="font-size:14px;margin-bottom:18px">Na 1ª vez, o administrador aprova seu acesso.</div><div id="gbt" style="display:flex;justify-content:center;min-height:44px">Carregando…</div></div>';
   var pronto = function () {
     if (!$('#gbt')) return;
@@ -204,7 +241,7 @@ function sairConta() {
 function aguardar(estado) {
   if (estado !== 'pendente' && estado !== 'bloqueado') { login(); return; }
   clearTimeout(S.poll); S.tela = 'espera';
-  $('#titulo').textContent = 'Acesso'; $('#voltar').style.display = 'none'; $('#novo').style.display = 'none'; $('#hist').style.display = 'none';
+  cab('Acesso', false, false);
   var neg = estado === 'bloqueado';
   $('#app').innerHTML = '<div class="box" style="text-align:center;padding:26px 16px"><div style="font-size:40px">' + (neg ? '⛔' : '⏳') + '</div><div class="big" style="font-size:19px;margin-top:6px">' + (neg ? 'Acesso negado' : 'Aguardando aprovação') + '</div>' +
     '<div class="info" style="font-size:14px;margin-top:8px">' + (neg ? 'O administrador não liberou sua conta.' : 'Seu pedido foi enviado ao administrador. Assim que ele aprovar, o estoque abre aqui.') + '</div><div class="info">Nome: <b>' + esc(S.nome) + '</b></div></div>' +
@@ -241,7 +278,8 @@ function desenho(s, W, H, cotas) {
   if (cotas) {
     if (ps) ps.forEach(function (p, i) {
       var q = ps[(i + 1) % ps.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-      if (d * k > 34) { var mx = (X(p[0]) + X(q[0])) / 2, my = (Y(p[1]) + Y(q[1])) / 2, vt = Math.abs(q[0] - p[0]) < Math.abs(q[1] - p[1]);
+      var rep = (Math.abs(q[1] - p[1]) < 1 && Math.abs(d - c) < 1) || (Math.abs(q[0] - p[0]) < 1 && Math.abs(d - l) < 1); // já está na cota verde
+      if (d * k > 34 && !rep) { var mx = (X(p[0]) + X(q[0])) / 2, my = (Y(p[1]) + Y(q[1])) / 2, vt = Math.abs(q[0] - p[0]) < Math.abs(q[1] - p[1]);
         g += '<text x="' + mx + '" y="' + my + '" font-size="11" fill="#92400e" text-anchor="middle" dy="-3"' + (vt ? ' transform="rotate(-90 ' + mx + ' ' + my + ')"' : '') + '>' + mm(d) + '</text>'; }
     });
     g += '<text x="' + (X(0) + X(c)) / 2 + '" y="' + (Y(Math.min(0, y0)) + 18) + '" font-size="13" font-weight="700" text-anchor="middle" fill="#166534">' + mm(c) + ' (veio →)</text>';
@@ -255,44 +293,58 @@ function desenho(s, W, H, cotas) {
 function carregar(depois) {
   chama('listar', {}, function (r) { S.lista = r.sobras || []; try { localStorage.setItem('sm_lista', JSON.stringify(S.lista)); } catch (e) {} if (S.modo === 'clientes') return; depois ? depois() : lista(); }); // 02/12: listar lento não cobre a tela Clientes
 }
-function cab(t, voltar, novo) { $('#hist').style.display = novo ? '' : 'none'; $('#titulo').textContent = t; $('#voltar').style.display = voltar ? '' : 'none'; $('#novo').style.display = novo ? '' : 'none'; }
+function cab(t, voltar, novo) {
+  $('#titulo').textContent = t; $('#voltar').style.display = voltar ? '' : 'none'; $('#novo').style.display = novo ? '' : 'none';
+  document.body.classList.toggle('sn', S.tela === 'espera' || S.tela === 'ed');
+  var ir = { clis: 'clientes', cli: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais' }[S.tela] || 'estoque';
+  [].forEach.call(document.querySelectorAll('#nav button'), function (b) { b.classList.toggle('on', b.dataset.ir === ir); });
+  faixa(); if (cab.k !== S.tela + t) { cab.k = S.tela + t; window.scrollTo(0, 0); }
+}
 function lista() {
-  S.tela = 'lista'; cab('Estoque de sobras', false, true);
-  var mats = {}; S.lista.forEach(function (s) { if (s.status === 'disponivel') mats[matEsp(s)] = 1; });
-  var h = '<div class="quem">👤 ' + esc(S.nome) + (S.adm ? ' · administrador' : '') + '</div><div style="display:flex;gap:8px"><div class="barra" style="flex:1"><span class="lupa">⌕</span><input id="busca" placeholder="Buscar nº, medida, material…" value="' + esc(S.busca) + '"></div>' +
-    '<button class="bt" id="qr-bt" style="width:auto;padding:0 14px;margin-bottom:10px;white-space:nowrap" title="Ler o QR da etiqueta">📷 QR</button></div>';
-  h += '<div class="chips"><button class="chip' + (S.mat ? '' : ' on') + '" data-m="">Todos</button>' + Object.keys(mats).sort().map(function (m) { return '<button class="chip' + (S.mat === m ? ' on' : '') + '" data-m="' + esc(m) + '">' + esc(m) + '</button>'; }).join('') +
-    '<button class="chip' + (S.todas ? ' on' : '') + '" data-todas="1">' + (S.todas ? '✓ ' : '') + 'Usadas também</button></div><div id="cards"></div>';
-  $('#app').innerHTML = h;
+  S.tela = 'lista'; cab('Estoque', false, true);
+  $('#app').innerHTML = '<div style="display:flex;gap:8px"><div class="barra" style="flex:1"><span class="lupa">⌕</span><input id="busca" placeholder="Buscar nº, medida, material…" value="' + esc(S.busca) + '"></div><button class="qrb" id="qr-bt" title="Ler o QR da etiqueta">' + ic('qr') + '</button></div><div id="cards"></div>';
   $('#busca').oninput = function (e) { S.busca = e.target.value; cards(); };
   $('#qr-bt').onclick = qrLer;
-  [].forEach.call(document.querySelectorAll('.chip'), function (b) { b.onclick = function () { if (b.dataset.todas) S.todas = !S.todas; else S.mat = b.dataset.m; lista(); }; });
   cards();
 }
+function cardHtml(s) {
+  var sub = [pontos(s) ? 'Irregular' : '', s.local ? 'Local ' + s.local : ''].filter(Boolean).join(' · ');
+  return '<div class="card" data-id="' + esc(s.id) + '"><div class="fig">' + desenho(s, 78, 54) + '</div><div class="info1"><div><span class="n">' + mm(s.comp) + ' × ' + mm(s.larg) + '</span>' + (s.status !== 'disponivel' ? '<span class="st ' + s.status + '">' + s.status + '</span>' : '') + '</div>' +
+    '<div class="m">' + esc(nome(s)) + (sub ? ' · ' + esc(sub) : '') + '</div></div><span class="seta">›</span></div>';
+}
+// lista recolhível material › espessura (estoque e planos de corte): gs = {material: {espessura: [itens]}}, est = {mat, esp}
+function porMaterial(gs, est, un, item, refaz, rotEsp) {
+  var cmp = function (a, b) { return parseFloat(a) - parseFloat(b) || String(a).localeCompare(b); };
+  var ms = Object.keys(gs).sort(function (a, b) { return a.localeCompare(b); });
+  var h = ms.map(function (m, i) {
+    var es = Object.keys(gs[m]).sort(cmp), n = es.reduce(function (t, e) { return t + gs[m][e].length; }, 0), ab = est.mat === m;
+    if (ab && es.length === 1) est.esp = es[0];
+    return '<div class="lin' + (ab ? ' ab' : '') + '"><div class="cabe" data-i="' + i + '">' + esc(m) + '<i>' + n + ' ' + un[n === 1 ? 0 : 1] + '</i>' + ic('sv', 'sv') + '</div>' + (ab ? '<div class="dentro"><div class="esps">' +
+      es.map(function (e, j) { return '<button class="esp' + (est.esp === e ? ' on' : '') + '" data-j="' + j + '">' + esc(rotEsp(e)) + '<small>' + gs[m][e].length + '</small></button>'; }).join('') + '</div>' + (gs[m][est.esp] || []).map(item).join('') + '</div>' : '') + '</div>';
+  }).join('');
+  return { html: h, ligar: function (raiz) {
+    [].forEach.call(raiz.querySelectorAll('.cabe'), function (c) { c.onclick = function () { var m = ms[+c.dataset.i]; est.mat = est.mat === m ? null : m; est.esp = null; refaz(); }; });
+    [].forEach.call(raiz.querySelectorAll('.esp'), function (b) { b.onclick = function () { est.esp = Object.keys(gs[est.mat]).sort(cmp)[+b.dataset.j]; refaz(); }; });
+  } };
+}
+S.est = { mat: null, esp: null }; S.pla = { mat: null, esp: null };
 function cards() {
-  var q = S.busca.toLowerCase().trim();
+  var q = S.busca.toLowerCase().trim(), box = $('#cards');
   var ss = S.lista.filter(function (s) {
     if (!S.todas && s.status !== 'disponivel') return false;
-    if (S.mat && matEsp(s) !== S.mat) return false;
-    if (!q) return true;
-    return [s.id, nome(s), n4(s.num), s.material, s.comp + 'x' + s.larg, s.comp + ' x ' + s.larg, s.projeto, s.cliente, s.local, s.obs].join(' ').toLowerCase().indexOf(q) >= 0;
+    return !q || [s.id, nome(s), n4(s.num), s.material, s.comp + 'x' + s.larg, s.comp + ' x ' + s.larg, s.projeto, s.cliente, s.local, s.obs].join(' ').toLowerCase().indexOf(q) >= 0;
   });
   ss.sort(function (a, b) { return matEsp(a).localeCompare(matEsp(b)) || (b.comp * b.larg - a.comp * a.larg); });
-  if (!ss.length) { $('#cards').innerHTML = '<div class="vazio">Nenhuma sobra' + (q ? ' com “' + esc(q) + '”' : '') + '.</div>'; return; }
-  var cont = {}; ss.forEach(function (s) { cont[matEsp(s)] = (cont[matEsp(s)] || 0) + 1; }); var nm = Object.keys(cont).length;
-  var h = '<div class="res">' + ss.length + (ss.length === 1 ? ' sobra' : ' sobras') + ' · ' + nm + (nm === 1 ? ' material' : ' materiais') + (q ? '' : ' <a class="lnk" id="tg">' + (Object.keys(cont).every(function (k) { return S.ab[k]; }) ? 'Recolher tudo' : 'Abrir tudo') + '</a>') + '</div>', g = null, g0 = null;
-  ss.forEach(function (s) {
-    if (matEsp(s) !== g) { g = matEsp(s); if (g0 !== null) h += '</div>'; g0 = g; var ab = q || S.ab[g]; h += '<div class="grupo" data-g="' + esc(g) + '"><b class="seta2">' + (ab ? '▾' : '▸') + '</b>' + esc(g) + '<span>' + cont[g] + '</span></div><div class="gcorpo"' + (ab ? '' : ' style="display:none"') + '>'; }
-    h += '<div class="card" data-id="' + esc(s.id) + '">' + '<div class="fig">' + desenho(s, 78, 54) + '</div><div class="info1"><div><span class="n">' + esc(nome(s)) + '</span>' + (s.status !== 'disponivel' ? '<span class="st ' + s.status + '">' + s.status + '</span>' : '') + '</div>' +
-      '<div class="m">' + mm(s.comp) + ' × ' + mm(s.larg) + ' <span style="font-weight:500;color:var(--cz);font-size:12px">mm</span></div><div class="tags">' + (pontos(s) ? '<span class="tag irr">irregular</span>' : '') + (s.local ? '<span class="tag loc">📍 ' + esc(s.local) + '</span>' : '') + '<span class="tag">' + ((s.comp * s.larg) / 1e6).toFixed(2).replace('.', ',') + ' m²</span>' + (s.projeto || s.origem ? '<span class="tag">' + esc(s.projeto || s.origem) + '</span>' : '') + '</div></div><span class="seta">›</span></div>';
-  });
-  if (g0 !== null) h += '</div>';
-  $('#cards').innerHTML = h;
-  [].forEach.call(document.querySelectorAll('.grupo'), function (e) { e.onclick = function () { S.ab[e.dataset.g] = !S.ab[e.dataset.g]; cards(); }; });
-  if ($('#tg')) $('#tg').onclick = function () { var tudo = Object.keys(cont).every(function (k) { return S.ab[k]; }); Object.keys(cont).forEach(function (k) { S.ab[k] = !tudo; }); cards(); };
-  [].forEach.call(document.querySelectorAll('.card'), function (c) { c.onclick = function () { ver(c.dataset.id); }; });
+  var gs = {}, pm = null, h = '';
+  ss.forEach(function (s) { var m = gs[s.material] = gs[s.material] || {}, e = mm(s.esp); (m[e] = m[e] || []).push(s); });
+  if (!ss.length) h = '<div class="vazio">Nenhuma sobra' + (q ? ' com “' + esc(q) + '”' : '') + '.</div>';
+  else if (q) { var g = null; h = ss.map(function (s) { var t = matEsp(s) !== g ? '<div class="cli-g">' + esc(g = matEsp(s)) + '</div>' : ''; return t + cardHtml(s); }).join(''); } // busca mostra direto
+  else { pm = porMaterial(gs, S.est, ['sobra', 'sobras'], cardHtml, cards, function (e) { return e + ' mm'; }); h = pm.html; }
+  box.innerHTML = h + '<div style="text-align:center;padding:10px 0 60px"><a class="lnk2" id="tod" style="font-size:13px;font-weight:600">' + (S.todas ? 'Esconder usadas e descartadas' : 'Mostrar usadas e descartadas') + '</a></div>';
+  if (pm) pm.ligar(box);
+  $('#tod').onclick = function () { S.todas = !S.todas; cards(); };
+  [].forEach.call(box.querySelectorAll('.card'), function (c) { c.onclick = function () { ver(c.dataset.id); }; });
 }
-
 // ---------------------------------------------------------------- 02/12: ler QR da etiqueta
 // câmera ao vivo (se o navegador deixar dentro do app) → senão foto. Decodifica com BarcodeDetector (Android) ou jsQR.
 var QR = { st: null, raf: 0 };
@@ -332,7 +384,7 @@ function qrLer() {
     o.innerHTML = '<video id="qr-v" playsinline muted style="width:100%;max-height:75vh;object-fit:cover"></video>' +
       '<div style="position:absolute;width:62vw;height:62vw;max-width:320px;max-height:320px;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 2000px #0006"></div>' +
       '<div style="position:absolute;top:18px;left:0;right:0;text-align:center;color:#fff;font-weight:700">Aponte para o QR da etiqueta</div>' +
-      '<div style="position:absolute;bottom:22px;left:14px;right:14px;display:flex;gap:10px"><button class="bt c" id="qr-foto">📷 Usar foto</button><button class="bt r" id="qr-x">Fechar</button></div>';
+      '<div style="position:absolute;bottom:22px;left:14px;right:14px;display:flex;gap:10px"><button class="bt c" id="qr-foto">Usar foto</button><button class="bt r" id="qr-x">Fechar</button></div>';
     document.body.appendChild(o);
     $('#qr-x').onclick = qrFechar; $('#qr-foto').onclick = function () { qrFechar(); qrFoto(); };
     var v = $('#qr-v'); v.srcObject = st; v.play();
@@ -350,7 +402,7 @@ function qrSemCamera() {
   var o = document.createElement('div'); o.id = 'qr-ov';
   o.style.cssText = 'position:fixed;inset:0;z-index:20;background:#0009;display:flex;align-items:flex-end;padding:14px';
   o.innerHTML = '<div class="box" style="width:100%;margin:0"><b>Ler QR por foto</b><div class="info">A câmera ao vivo não abriu aqui. Tire uma foto da etiqueta (perto e reta).</div>' +
-    '<div class="acoes" style="margin-top:12px"><button class="bt" id="qr-f2">📷 Tirar foto</button><button class="bt c" id="qr-x2">Cancelar</button></div></div>';
+    '<div class="acoes" style="margin-top:12px"><button class="bt" id="qr-f2">Tirar foto</button><button class="bt c" id="qr-x2">Cancelar</button></div></div>';
   document.body.appendChild(o);
   $('#qr-x2').onclick = qrFechar; $('#qr-f2').onclick = function () { qrFechar(); qrFoto(); };
 }
@@ -373,17 +425,20 @@ function ver(id) {
   if (!s) { aviso('Sobra ' + id + ' não está no estoque.', true, 5000); lista(); return; }
   S.atual = s; S.tela = 'ver'; cab(nome(s), true, false);
   var disp = s.status === 'disponivel';
-  var h = '<div class="box"><div><span class="big">' + esc(nome(s)) + '</span><span class="st ' + s.status + '">' + s.status + '</span></div>' +
-    '<div style="font-size:20px;font-weight:700;margin-top:2px">' + mm(s.comp) + ' × ' + mm(s.larg) + ' mm</div><div class="info">' + esc(matEsp(s)) + ' · ' + esc(s.id) + '</div>' +
-    '<div class="fig2">' + desenho(s, 600, 330, true) + '</div>' + (pontos(s) ? '<div class="info">Irregular: verde = área útil.</div>' : '') +
-    '<dl>' + [['Local', s.local], ['Projeto', s.projeto], ['Cliente', s.cliente], ['Origem', s.origem], ['Obs.', s.obs], ['Criada', s.criada], ['Atualizada', s.atualizada]].filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl></div>';
-  if (disp) h += '<div class="acoes"><button class="bt v" id="a-usar">✔ Usei inteira</button><button class="bt l" id="a-aj">✂ Cortei / ajustar</button>' +
-    '<button class="bt c" id="a-info">📍 Local / obs.</button><button class="bt r" id="a-desc">🗑 Descartar</button></div>';
-  else if (s.status === 'usada' || s.status === 'descartada') h += '<button class="bt" id="a-volt">↺ Voltar para o estoque</button>';
+  var dl = function (xs) { xs = xs.filter(function (x) { return x[1]; }); return xs.length ? '<dl>' + xs.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' : ''; };
+  var h = '<div class="box"><div><span class="big" style="font-size:22px">' + mm(s.comp) + ' × ' + mm(s.larg) + ' mm</span>' + (disp ? '' : '<span class="st ' + s.status + '">' + s.status + '</span>') + '</div>' +
+    '<div class="info" style="margin-top:2px">' + esc(matEsp(s)) + '</div>' +
+    '<div class="fig2">' + desenho(s, 600, 330, true) + '</div>' + (pontos(s) ? '<div class="info">Irregular: verde = área útil.</div>' : '') + dl([['Local', s.local], ['Obs.', s.obs]]) +
+    '<details><summary>Detalhes</summary>' + dl([['Código', s.id], ['Projeto', s.projeto], ['Cliente', s.cliente], ['Origem', s.origem], ['Criada', s.criada], ['Atualizada', s.atualizada]]) + '<div id="v-hist"></div></details></div>';
+  if (disp) h += '<div class="acoes" style="grid-template-columns:1fr 1fr auto"><button class="bt" id="a-aj">Cortei / ajustar</button><button class="bt o" id="a-usar">Usei inteira</button><button class="bt c" id="a-mais" aria-label="Mais ações" style="width:52px">⋯</button></div>' +
+    '<div class="acoes" id="v-mais" style="display:none;margin-top:10px"><button class="bt c" id="a-info">Local / obs.</button><button class="bt x" id="a-desc">Descartar</button></div>' +
+    (S.adm ? '' : '<div class="info" style="text-align:center">As alterações vão para aprovação do administrador.</div>');
+  else if (s.status === 'usada' || s.status === 'descartada') h += '<button class="bt o" id="a-volt">Voltar para o estoque</button>';
   else h += '<div class="info">Esta sobra não está no estoque (' + esc(s.status) + ').</div>';
   $('#app').innerHTML = h;
-  ler('historico', { id: s.id, max: 6 }, function (r) { if (!r.itens.length || S.tela !== 'ver' || !S.atual || S.atual.id !== s.id) return; var el = document.createElement('div'); el.className = 'box'; el.style.marginTop = '12px'; el.innerHTML = '<b>Histórico</b>' + histHtml(r.itens, false); $('#app').appendChild(el); });
-  var at = function (r) { S.lista = S.lista.map(function (x) { return x.id === r.sobra.id ? r.sobra : x; }); aviso('Salvo ✔'); ver(r.sobra.id); };
+  if ($('#a-mais')) $('#a-mais').onclick = function () { var m = $('#v-mais'); m.style.display = m.style.display === 'none' ? '' : 'none'; };
+  ler('historico', { id: s.id, max: 6 }, function (r) { if (!r.itens.length || S.tela !== 'ver' || !S.atual || S.atual.id !== s.id) return; $('#v-hist').innerHTML = '<div class="cli-g">Histórico</div>' + histHtml(r.itens, false); });
+  var at = function (r) { S.lista = S.lista.map(function (x) { return x.id === r.sobra.id ? r.sobra : x; }); aviso('Salvo'); ver(r.sobra.id); };
   if ($('#a-usar')) $('#a-usar').onclick = function () { if (confirm('Sobra ' + nome(s) + ' usada inteira? Sai do estoque.')) chama('acao', { acao: 'usar', id: s.id }, at); };
   if ($('#a-desc')) $('#a-desc').onclick = function () { if (confirm('Descartar a sobra ' + nome(s) + '?')) chama('acao', { acao: 'descartar', id: s.id }, at); };
   if ($('#a-volt')) $('#a-volt').onclick = function () { chama('acao', { acao: 'voltar', id: s.id }, at); };
@@ -406,16 +461,16 @@ function editor(s) {
   if (aj) D.pts = (ps || [[0, 0], [+s.comp, 0], [+s.comp, +s.larg], [0, +s.larg]]).map(function (p) { return [+p[0], +p[1]]; }), D.fechado = true;
   var h = '<div class="box">' + (aj ? '<div class="info">' + esc(matEsp(s)) + ' · ' + esc(s.id) + ' — desenhe o que <b>sobrou</b>. Mesmo nº e mesmo QR.</div>'
       : '<label>Material</label><input id="e-mat" list="l-mat" placeholder="ex.: MDF Branco TX"><datalist id="l-mat">' + Object.keys(mats).sort().map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist>' +
-        '<div class="g3"><div><label>Espessura (mm)</label><input id="e-esp" inputmode="decimal" placeholder="15"></div><div><label>Quantidade</label><input id="e-qtd" inputmode="numeric" value="1"></div><div><label>Local</label><input id="e-loc" placeholder="opcional"></div></div>') +
-    '<div class="seg"><button data-modo="ret" class="' + (ps ? '' : 'on') + '">▭ Retângulo</button><button data-modo="lin" class="' + (ps ? 'on' : '') + '">✎ Linhas</button><button data-modo="foto">📷 Foto</button></div>' +
-    '<div id="m-ret"' + (ps ? ' style="display:none"' : '') + '><div class="g2"><div><label>Comprimento (veio →) mm</label><input id="e-c" inputmode="decimal" value="' + (aj && !ps ? s.comp : '') + '"></div><div><label>Largura mm</label><input id="e-l" inputmode="decimal" value="' + (aj && !ps ? s.larg : '') + '"></div></div></div>' +
+        '<div class="g2"><div><label>Espessura (mm)</label><input id="e-esp" inputmode="decimal" placeholder="15"></div><div><label>Quantidade</label><input id="e-qtd" inputmode="numeric" value="1"></div></div>') +
+    '<div class="seg"><button data-modo="ret" class="' + (ps ? '' : 'on') + '">Retângulo</button><button data-modo="lin" class="' + (ps ? 'on' : '') + '">Linhas</button><button data-modo="foto">Foto</button></div>' +
+    '<div id="m-ret"' + (ps ? ' style="display:none"' : '') + '><div class="g2"><div><label>Comprimento (veio →)</label><input id="e-c" inputmode="decimal" value="' + (aj && !ps ? s.comp : '') + '"></div><div><label>Largura (mm)</label><input id="e-l" inputmode="decimal" value="' + (aj && !ps ? s.larg : '') + '"></div></div></div>' +
     '<div id="m-lin"' + (ps ? '' : ' style="display:none"') + '><svg id="d-svg" xmlns="http://www.w3.org/2000/svg"></svg>' +
       '<div class="linha"><div class="pad"><span></span><button data-d="0,1">↑</button><span></span><button data-d="-1,0">←</button><button id="d-desf" style="font-size:15px">↶</button><button data-d="1,0">→</button><span></span><button data-d="0,-1">↓</button><span></span></div>' +
       '<div class="med"><input id="d-med" inputmode="decimal" placeholder="Medida da linha (mm)"><button class="bt" id="d-add">＋ Linha <span id="d-seta">→</span></button>' +
       '<div class="g2"><button class="bt c" id="d-fechar">⟲ Fechar</button><button class="bt c" id="d-limpar">Limpar</button></div></div></div>' +
       '<div class="info" id="d-info"></div></div>' + fotoHtml() +
-    (aj ? '' : '<label>Observação</label><input id="e-obs" placeholder="opcional">') + '</div>' +
-    '<button class="bt v" id="e-salvar">' + (aj ? '💾 Salvar medida nova' : '💾 Adicionar ao estoque') + '</button>';
+    (aj ? '' : '<details><summary>Mais opções</summary><label>Local</label><input id="e-loc" placeholder="prateleira, canto…"><label>Observação</label><input id="e-obs"></details>') + '</div>' +
+    '<button class="bt v" id="e-salvar">' + (aj ? 'Salvar medida nova' : 'Adicionar ao estoque') + '</button>';
   $('#app').innerHTML = h;
   fotoIniciar();
   [].forEach.call(document.querySelectorAll('[data-modo]'), function (b) { b.onclick = function () {
@@ -438,12 +493,12 @@ function editor(s) {
 var F = { img: null, pts: [], fechado: false, orto: null, down: null, drag: null, sel: -1 };
 function fotoHtml() {
   return '<div id="m-foto" style="display:none">' +
-    '<label class="bt c" style="display:block;text-align:center;cursor:pointer">📷 Tirar / escolher foto<input type="file" id="f-arq" accept="image/*" capture="environment" style="display:none"></label>' +
+    '<label class="bt c" style="display:block;text-align:center;cursor:pointer">Tirar / escolher foto<input type="file" id="f-arq" accept="image/*" capture="environment" style="display:none"></label>' +
     '<canvas id="f-cv" style="display:none;width:100%;margin-top:8px;touch-action:none;border-radius:12px;border:1px solid var(--bd);background:#000"></canvas>' +
     '<div class="info" id="f-info">Fotografe a sobra de cima, inteira. Depois toque nos cantos em sequência (ou arraste o dedo de um canto ao outro). Toque no 1º ponto (verde) para fechar.</div>' +
     '<div class="g2" style="margin-top:8px"><button class="bt c" id="f-desf">↶ Desfazer</button><button class="bt c" id="f-limpar">Limpar</button></div>' +
     '<div id="f-meds"></div>' +
-    '<button class="bt v" id="f-usar" style="display:none;margin-top:10px">✔ Usar estas medidas</button></div>';
+    '<button class="bt v" id="f-usar" style="display:none;margin-top:10px">Usar estas medidas</button></div>';
 }
 function fotoIniciar() {
   F = { img: null, pts: [], fechado: false, orto: null, down: null, drag: null, sel: -1 };
@@ -651,7 +706,7 @@ function salvar(s) {
   if (!(c > 0) || !(l > 0)) { aviso('Medidas inválidas.', true); return; }
   if (s) {
     if (!confirm('Sobra ' + nome(s) + ' fica com ' + mm(c) + ' × ' + mm(l) + (forma ? ' (irregular)' : '') + '?')) return;
-    chama('acao', { acao: 'ajustar', id: s.id, comp: c, larg: l, forma: forma }, function (r) { S.lista = S.lista.map(function (x) { return x.id === r.sobra.id ? r.sobra : x; }); aviso('Medida salva ✔'); ver(r.sobra.id); });
+    chama('acao', { acao: 'ajustar', id: s.id, comp: c, larg: l, forma: forma }, function (r) { S.lista = S.lista.map(function (x) { return x.id === r.sobra.id ? r.sobra : x; }); aviso('Medida salva'); ver(r.sobra.id); });
     return;
   }
   var mat = $('#e-mat').value.trim(), esp = num($('#e-esp').value), q = Math.max(1, parseInt($('#e-qtd').value, 10) || 1);
@@ -663,24 +718,29 @@ function salvar(s) {
 }
 
 $('#novo').onclick = function () { editor(null); };
-$('#hist').onclick = function () { historico(); };
-$('#voltar').onclick = function () { if (S.tela === 'cli' || (S.tela === 'inst' && S.modo === 'clientes')) clientes(); else if (S.tela === 'inst' && !S.lista.length) carregar(); else if (S.tela === 'ed' && S.atual && $('#titulo').textContent.indexOf('Ajustar') === 0) ver(S.atual.id); else lista(); };
-
-// ---------------------------------------------------------------- 02/12 MENU (ícone SM) + CLIENTES (painel da OS)
-var ET_COR = { projeto: '#3d8bdb', producao: '#d97706', montagem: '#16a34a' };
-function modo(m) { S.modo = m; try { localStorage.setItem('sm_modo', m); } catch (e) {} }
-$('header .sm').onclick = function () {
-  if (S.tela === 'espera' || !S.nome) return;
-  [].forEach.call(document.querySelectorAll('#menu .it'), function (b) { b.classList.toggle('on', b.dataset.ir === (S.modo || 'estoque')); });
-  $('#menu').classList.add('on');
+$('#voltar').onclick = function () {
+  if (S.tela === 'cli') clientes();
+  else if (S.tela === 'hist' || S.tela === 'inst') mais();
+  else if (S.tela === 'ed' && S.atual && $('#titulo').textContent.indexOf('Ajustar') === 0) ver(S.atual.id);
+  else if (S.lista.length) lista(); else carregar();
 };
-$('#menu').onclick = function (e) {
-  var b = e.target.closest('.it'); $('#menu').classList.remove('on'); if (!b) return;
-  if (b.dataset.ir === 'instalar') { instalar(); return; }
-  if (b.dataset.ir === 'sair') { sairConta(); return; }
+// ---------------------------------------------------------------- 02/12 BARRA (embaixo) + CLIENTES (painel da OS)
+
+function modo(m) { S.modo = m; try { localStorage.setItem('sm_modo', m); } catch (e) {} }
+$('#instb').onclick = function () { instalar(); };
+$('#nav').onclick = function (e) {
+  var b = e.target.closest('button'); if (!b || S.tela === 'espera') return;
+  if (b.dataset.ir === 'mais') { mais(); return; }
   modo(b.dataset.ir);
   if (b.dataset.ir === 'clientes') clientes(); else if (S.lista.length) lista(); else carregar();
 };
+function mais() {
+  S.tela = 'mais'; cab('Mais', false, false);
+  $('#app').innerHTML = '<div class="box" style="display:flex;align-items:center;gap:14px">' + ic('conta') + '<div><b>' + esc(S.nome) + '</b><div class="info" style="margin:0">' + (S.adm ? 'Administrador' : 'Funcionário') + '</div></div></div>' +
+    '<div class="box" style="padding:2px 14px"><button class="mit" id="m-hist">' + ic('hist') + 'Histórico do estoque</button>' + (INSTALADO ? '' : '<button class="mit" id="m-inst">' + ic('inst') + 'Instalar no celular</button>') + '<button class="mit" id="m-sair">' + ic('sair') + 'Sair da conta</button></div>';
+  $('#m-hist').onclick = historico; $('#m-sair').onclick = sairConta;
+  if ($('#m-inst')) $('#m-inst').onclick = instalar;
+}
 function clientes() {
   modo('clientes'); S.tela = 'clis'; cab('Clientes', false, false);
   // 02/12: mostra na hora a última lista guardada no aparelho e atualiza quando o servidor responde
@@ -702,7 +762,7 @@ function instalar() {
   var LK = '<a href="https://studiomobmarcenaria-cmd.github.io/app/" target="_top" rel="noopener"><b>studiomobmarcenaria-cmd.github.io/app</b></a>';
   var and = passo(1, 'No <b>Chrome</b> (não dentro do WhatsApp), abra ' + LK + '. Pelo link script.google.com <b>não instala</b>.') + passo(2, 'Toque em <b>Instalar app</b> (aviso embaixo) ou nos <b>⋮</b> › <b>Instalar app</b>.') + passo(3, 'Confirme <b>Instalar</b>.') + passo(4, 'Pronto: o app <b>Studio Mob</b> fica na lista de apps do celular. Na 1ª vez, entre com sua conta Google.');
   var ip = passo(1, 'No <b>Safari</b>, abra ' + LK + '.') + passo(2, 'Toque em <b>Compartilhar</b> (quadrado com a seta ↑, embaixo).') + passo(3, 'Role e toque em <b>Adicionar à Tela de Início</b> › <b>Adicionar</b>.') + passo(4, 'Pronto: o ícone <b>SM</b> fica na tela do celular.');
-  $('#app').innerHTML = '<div class="box"><div class="big" style="font-size:18px">' + (ios ? '📱 iPhone' : '📱 Android') + '</div>' + (ios ? ip : and) + '</div>' +
+  $('#app').innerHTML = '<div class="box"><div class="big" style="font-size:18px">' + (ios ? 'iPhone' : 'Android') + '</div>' + (ios ? ip : and) + '</div>' +
     '<div class="box"><div class="info">' + (ios ? 'Android' : 'iPhone') + ':</div>' + (ios ? and : ip) + '</div>' +
     '<div class="info" style="padding:0 4px">O app atualiza sozinho: não precisa instalar de novo quando mudar.</div>';
 }
@@ -715,11 +775,11 @@ function clisDesenhar(l) {
     var desenha = function () {
       var q = (S.cbusca || '').toLowerCase(), g = null, out = '';
       l.filter(function (c) { return !q || [c.os.cliente, c.os.numero, c.os.descricao, c.projeto].join(' ').toLowerCase().indexOf(q) >= 0; }).forEach(function (c) {
-        var cl = c.os.cliente || 'Sem cliente';
+        var cl = c.os.cliente || 'Sem cliente', st = situacao(c.etapas);
         if (cl !== g) { g = cl; out += '<div class="cli-g">' + esc(cl) + '</div>'; }
         out += '<div class="cli" data-p="' + esc(c.pid) + '"><div class="t"><b>' + esc(c.projeto) + '</b><span>OS ' + esc(c.os.numero) + '</span></div>' +
           (c.os.descricao ? '<div class="info" style="margin-top:2px">' + esc(c.os.descricao) + '</div>' : '') +
-          '<div class="ets">' + c.etapas.map(function (e) { return '<span class="et' + (e.rodando ? ' on' : '') + '" style="--c:' + ET_COR[e.k] + '">' + (e.rodando ? '● ' : '') + esc(e.nome) + ' <i>' + e.dias + 'd</i></span>'; }).join('') + '</div></div>';
+          '<div class="sit' + (st[1] ? ' on' : '') + '">' + esc(st[0]) + '</div></div>';
       });
       $('#cls').innerHTML = out || '<div class="vazio">Nada encontrado.</div>';
       [].forEach.call(document.querySelectorAll('.cli'), function (c) { c.onclick = function () { cliente(c.dataset.p); }; });
@@ -728,11 +788,17 @@ function clisDesenhar(l) {
     desenha();
   }
 }
+function dias(n) { return n + (Number(n) === 1 ? ' dia' : ' dias'); }
+function situacao(es) { // [texto, rodando]
+  var r = es.filter(function (e) { return e.rodando; }), p = es.filter(function (e) { return e.periodos; });
+  if (r.length) return [r.map(function (e) { return 'Em ' + e.nome.toLowerCase() + ' · ' + dias(e.dias); }).join(' / '), true];
+  return [p.length ? p[p.length - 1].nome + ' em pausa · ' + dias(p[p.length - 1].dias) : 'Não iniciado', false];
+}
 function etapasHtml(c) {
-  return '<div class="etc">' + c.etapas.map(function (e) {
-    var st = e.rodando ? '● desde ' + esc(e.desde) : e.periodos ? 'pausado ' + esc(e.desde) : 'não iniciado';
-    return '<div class="etb" style="--c:' + ET_COR[e.k] + '"><div class="d">' + e.dias + '</div><div class="n">' + esc(e.nome) + '</div><small>' + st + '</small>' +
-      (c.adm ? '<button data-k="' + e.k + '" class="' + (e.rodando ? 'p' : '') + '">' + (e.rodando ? '⏸ Pausar' : e.periodos ? '▶ Retomar' : '▶ Iniciar') + '</button>' : '') + '</div>';
+  return '<div class="box" style="padding:0">' + c.etapas.map(function (e) {
+    var st = e.rodando ? 'Desde ' + esc(e.desde) : e.periodos ? 'Em pausa ' + esc(e.desde) : 'Não iniciado';
+    return '<div class="etl' + (e.rodando ? ' on' : '') + '"><div><b>' + esc(e.nome) + '</b><small>' + st + '</small></div><div class="dd">' + (e.periodos || e.rodando ? dias(e.dias) : '') + '</div>' +
+      (S.adm && c.adm ? '<button data-k="' + e.k + '">' + (e.rodando ? 'Pausar' : e.periodos ? 'Retomar' : 'Iniciar') + '</button>' : '') + '</div>';
   }).join('') + '</div>';
 }
 var TIPOS = [['chapa', 'Chapas'], ['fita', 'Fitas de borda'], ['ferragem', 'Ferragens'], ['outro', 'Outros itens']];
@@ -758,6 +824,7 @@ function adiantar() {
   if (!S.lista.length) ler('listar', {}, function (r) { S.lista = r.sobras || []; guardar('sm_lista', S.lista); });
 }
 function cliente(pid) {
+  if (S.cpid !== pid) { S.aba = 'etapas'; S.pla = { mat: null, esp: null }; }
   S.tela = 'cli'; S.cpid = pid;
   var g = guardado('sm_cli_' + pid);
   if (g) cliDesenhar(g); else { cab('Carregando…', true, false); $('#app').innerHTML = '<div class="vazio">Carregando…</div>'; }
@@ -767,46 +834,45 @@ function cliente(pid) {
     guardar('sm_cli_' + pid, r.cliente); cliDesenhar(r.cliente);
   });
 }
+function tPdf(f) { var m = String(f.data || '').match(/(\d+)\/(\d+)\/(\d+)(?:\s+(\d+):(\d+))?/); return m ? +new Date(m[3], m[2] - 1, m[1], m[4] || 0, m[5] || 0) : 0; }
+function planoHtml(p) {
+  var fs = (p.pdfs || []).filter(function (f) { return f.url; }).sort(function (a, b) { return tPdf(b) - tPdf(a); });
+  var lk = function (f, t) { return '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + ic('doc') + '<b style="font-weight:600">' + t + '</b><small>' + esc(f.data) + '</small></a>'; };
+  return '<div class="pl">' + (fs.length ? lk(fs[0], 'Plano ' + esc(p.num)) : '<b style="font-weight:600">Plano ' + esc(p.num) + '</b><div class="info">PDF ainda não salvo.</div>') +
+    '<div class="info">' + p.n_chapas + (p.n_chapas == 1 ? ' chapa' : ' chapas') + ' · ' + p.n_pecas + (p.n_pecas == 1 ? ' peça' : ' peças') + (p.cortadas ? ' · ' + p.cortadas + (p.cortadas == 1 ? ' cortada' : ' cortadas') : '') + '</div>' +
+    (fs.length > 1 ? '<details><summary>Ver anteriores (' + (fs.length - 1) + ')</summary>' + fs.slice(1).map(function (f) { return '<div class="pl">' + lk(f, 'PDF anterior') + '</div>'; }).join('') + '</details>' : '') + '</div>';
+}
 function cliDesenhar(c) {
-  {
-    S.cli = c;
-    cab((c.os.cliente || c.projeto), true, false);
-    var h = '<div class="box" style="padding:12px 14px"><div class="t" style="display:flex;justify-content:space-between"><b style="font-size:17px">' + esc(c.projeto) + '</b><span class="tag loc">OS ' + esc(c.os.numero) + '</span></div>' +
-      (c.os.descricao ? '<div class="info">' + esc(c.os.descricao) + '</div>' : '') + '<div class="info">Atualizado ' + esc(c.atualizado) + '</div></div>';
-    h += '<div id="etc">' + etapasHtml(c) + '</div>';
-    // lista de materiais
-    h += '<div class="sec">Lista de materiais</div><div class="box">';
-    var tem = false;
+  S.cli = c;
+  cab((c.os.cliente || c.projeto), true, false);
+  var abas = [['etapas', 'Etapas'], ['cortes', 'Cortes'], ['mat', 'Materiais'], ['3d', '3D']], a = S.aba || 'etapas', h = '', pm = null;
+  if (a === 'etapas') h = '<div id="etc">' + etapasHtml(c) + '</div><div class="info">Atualizado ' + esc(c.atualizado) + '</div>';
+  else if (a === 'cortes') {
+    var gs = {};
+    (c.planos || []).forEach(function (p) { var m = gs[p.material] = gs[p.material] || {}, e = p.std || '—'; (m[e] = m[e] || []).push(p); });
+    if ((c.planos || []).length) { pm = porMaterial(gs, S.pla, ['plano', 'planos'], planoHtml, function () { cliDesenhar(c); }, function (e) { return e; }); h = pm.html; }
+    else h = '<div class="vazio">Nenhum plano de corte ainda.</div>';
+  } else if (a === 'mat') {
     TIPOS.forEach(function (t) {
       var its = (c.lista || []).filter(function (i) { return (i.tipo || 'outro') === t[0]; });
-      if (!its.length) return; tem = true;
-      h += '<div class="info" style="font-weight:700;margin:6px 0 2px">' + t[1] + '</div>' + its.map(function (i) { return '<div class="li"><span>' + esc(i.nome) + '</span><b>' + mm(i.qtd) + ' ' + esc(i.un || 'un') + '</b></div>'; }).join('');
+      if (its.length) h += '<div class="cli-g">' + t[1] + '</div><div class="box" style="padding:2px 14px">' + its.map(function (i) { return '<div class="li"><span>' + esc(i.nome) + '</span><b>' + mm(i.qtd) + ' ' + esc(i.un || 'un') + '</b></div>'; }).join('') + '</div>';
     });
-    h += (tem ? '' : '<div class="info">Nenhum item na lista ainda.</div>') + '</div>';
-    // padrões
-    if ((c.padroes || []).length) h += '<div class="sec">Padrões do projeto</div><div class="box">' + c.padroes.map(function (p) { return '<div class="li"><span>' + esc(p[0]) + '</span><b>' + esc(p[1]) + '</b></div>'; }).join('') + '</div>';
-    // planos de corte
-    h += '<div class="sec">Planos de corte</div>';
-    h += (c.planos || []).length ? c.planos.map(function (p) {
-      return '<div class="box" style="padding:11px 13px"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(p.material + ' ' + (p.std || '')) + '</b><span class="info" style="margin:0">' + esc(p.num) + '</span></div>' +
-        '<div class="info" style="margin-top:2px">' + p.n_chapas + ' chapa(s) · ' + p.n_pecas + ' peça(s)' + (p.cortadas ? ' · ' + p.cortadas + ' cortada(s)' : '') + '</div>' +
-        ((p.pdfs || []).filter(function (f) { return f.url; }).map(function (f) { return '<a class="lk" href="' + esc(f.url) + '" target="_blank" rel="noopener">📄 Plano de corte (PDF)<small>' + esc(f.data) + '</small></a>'; }).join('') || '<div class="info">PDF ainda não salvo.</div>') + '</div>';
-    }).join('') : '<div class="box"><div class="info">Nenhum plano de corte ainda.</div></div>';
-    // 3D
-    h += '<div class="sec">Projeto 3D</div>';
-    h += c.p3d && c.p3d.ok ? '<a class="lk" href="' + esc(c.p3d.url) + '" target="_blank" onclick="return abrir3d(this.href)">🧊 Abrir o 3D<small>' + esc(c.p3d.data) + '</small></a>'
-      // 02/12: link do arquivo no Drive saiu — no celular abre no app do Drive (Gemini), que não roda o 3D
-      :'<div class="box"><div class="info">3D ainda não gerado (salve o projeto no SketchUp).</div></div>';
-    $('#app').innerHTML = h;
-    ligarEtapas(c);
-  }
+    if (!h) h = '<div class="vazio">Nenhum item na lista ainda.</div>';
+    if ((c.padroes || []).length) h += '<div class="cli-g">Padrões do projeto</div><div class="box" style="padding:2px 14px">' + c.padroes.map(function (p) { return '<div class="li"><span>' + esc(p[0]) + '</span><b>' + esc(p[1]) + '</b></div>'; }).join('') + '</div>';
+  } else h = c.p3d && c.p3d.ok ? '<a class="bt" style="display:block;text-align:center;text-decoration:none" href="' + esc(c.p3d.url) + '" target="_blank" onclick="return abrir3d(this.href)">Abrir o 3D</a><div class="info" style="text-align:center">Gerado em ' + esc(c.p3d.data) + '</div>'
+    : '<div class="vazio">3D ainda não gerado (salve o projeto no SketchUp).</div>';
+  $('#app').innerHTML = '<div style="margin:0 0 4px;display:flex;justify-content:space-between;gap:8px"><b>' + esc(c.projeto) + '</b><span class="info" style="margin:0">OS ' + esc(c.os.numero) + '</span></div>' + (c.os.descricao ? '<div class="info" style="margin:0">' + esc(c.os.descricao) + '</div>' : '') +
+    '<div class="abas">' + abas.map(function (x) { return '<button data-a="' + x[0] + '" class="' + (a === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + h;
+  [].forEach.call(document.querySelectorAll('.abas button'), function (b) { b.onclick = function () { S.aba = b.dataset.a; cliDesenhar(c); }; });
+  if (pm) pm.ligar($('#app'));
+  if (a === 'etapas') ligarEtapas(c);
 }
 function ligarEtapas(c) {
   [].forEach.call(document.querySelectorAll('#etc button[data-k]'), function (b) {
     b.onclick = function () {
       var pausar = b.textContent.indexOf('Pausar') >= 0;
       if (pausar && !confirm('Pausar esta etapa?')) return;
-      chama('etapa', { pid: c.pid, k: b.dataset.k }, function (r) { c.etapas = r.etapas; guardar('sm_cli_' + c.pid, c); $('#etc').innerHTML = etapasHtml(c); ligarEtapas(c); aviso('Salvo ✔'); });
+      chama('etapa', { pid: c.pid, k: b.dataset.k }, function (r) { c.etapas = r.etapas; guardar('sm_cli_' + c.pid, c); if ($('#etc')) $('#etc').innerHTML = etapasHtml(c); ligarEtapas(c); aviso('Salvo'); });
     };
   });
 }
