@@ -1,36 +1,820 @@
-<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Studio Mob</title>
 <meta name="theme-color" content="#14304f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Studio Mob">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>Studio Mob</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <style>
-html,body{margin:0;height:100%;background:#0f2238;overflow:hidden}
-iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f3f4f6}
-#c{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font:600 15px system-ui,sans-serif}
-#c img{width:88px;height:88px;border-radius:20px}
-</style>
-</head>
-<body>
-<div id="c"><img src="icon-192.png" alt=""><div>Carregando…</div></div>
+:root{--az:#3d8bdb;--azs:#e8f0fe;--azd:#1e3a8a;--vd:#16a34a;--vm:#dc2626;--lj:#d97706;--tx:#1f2328;--cz:#57606a;--bd:#d8dee4;--fd:#f3f4f6;--nv1:#14304f;--nv2:#0f2238}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:15px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--tx);background:var(--fd);padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--nv1),var(--nv2));color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 10px #0003}
+.sm{width:32px;height:32px;flex:none;border-radius:9px;background:var(--az);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -3px 0 #0002}
+header h1{font-size:16px;font-weight:700;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:var(--az);color:#fff;border:0;border-radius:9px;padding:9px 13px;font:600 14px "Segoe UI",system-ui,sans-serif;box-shadow:0 4px 12px #3d8bdb55}
+header #voltar{background:#ffffff1f;box-shadow:none;font-size:18px;padding:5px 12px;line-height:1.2}
+main{padding:14px;max-width:620px;margin:0 auto}
+input,select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:#fff;color:var(--tx);outline:0}
+input:focus,select:focus,textarea:focus{border-color:var(--az);box-shadow:0 0 0 3px #3d8bdb26}
+label{display:block;font-size:11px;font-weight:700;color:var(--cz);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+.barra{position:relative;margin-bottom:10px}
+.barra input{padding-left:38px;box-shadow:0 1px 2px #0000000d}
+.barra .lupa{position:absolute;left:13px;top:50%;transform:translateY(-52%);font-size:17px;color:var(--cz);pointer-events:none}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 14px 8px;margin:0 -14px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--bd);background:#fff;border-radius:99px;padding:7px 14px;font:600 13px "Segoe UI",system-ui,sans-serif;color:var(--cz)}
+.chip.on{background:var(--az);border-color:var(--az);color:#fff;box-shadow:0 3px 10px #3d8bdb44}
+.res{font-size:12px;color:var(--cz);margin:2px 2px 0}
+.grupo{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;margin:18px 0 8px;padding:7px 12px;background:#dbe7ff;color:var(--azd);border-radius:9px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.03em}
+.grupo .seta2{font-size:12px;width:12px;color:var(--az)}.lnk{float:right;color:var(--az);font-weight:700;cursor:pointer}.grupo span{margin-left:auto;background:#fff;border-radius:99px;padding:1px 9px;font-size:11px;color:var(--azd)}
+.card{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px;box-shadow:0 1px 2px #0000000a}
+.card:active{background:var(--azs);border-color:var(--az)}
+.card .fig{flex:none;width:84px;height:60px;background:#f6f8fa;border:1px solid #eaeef2;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.card .fig svg{width:78px;height:54px}
+.card .info1{flex:1;min-width:0}
+.card .n{font-size:17px;font-weight:800}
+.card .m{font-size:15px;font-weight:600;color:var(--tx);margin-top:1px}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.tag{font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;background:#eef2f6;color:var(--cz)}
+.tag.irr{background:#fef3c7;color:#92400e}
+.tag.loc{background:var(--azs);color:var(--azd)}
+.card .seta{color:#b1bac4;font-size:22px;flex:none}
+.st{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 9px;margin-left:7px;vertical-align:middle;text-transform:capitalize}
+.st.disponivel{background:#dcfce7;color:#166534}.st.usada,.st.apagada{background:#e2e8f0;color:#475569}
+.st.descartada{background:#fee2e2;color:#991b1b}.st.destravada{background:#fef3c7;color:#92400e}
+.box{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0000000d}
+.big{font-size:26px;font-weight:800}
+.fig2{margin-top:12px;background:#f6f8fa;border:1px solid #eaeef2;border-radius:10px;padding:6px}
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bt{border:0;border-radius:10px;padding:14px 10px;font:700 15px "Segoe UI",system-ui,sans-serif;color:#fff;background:var(--az);width:100%;box-shadow:0 3px 8px #0002}
+.bt.v{background:var(--vd)}.bt.r{background:var(--vm)}.bt.l{background:var(--lj)}.bt.c{background:#fff;color:var(--tx);border:1px solid var(--bd);box-shadow:none}
+.bt:active{filter:brightness(.92)}
+.bt:disabled{opacity:.45}
+#e-salvar{position:sticky;bottom:12px;font-size:16px;padding:16px;box-shadow:0 8px 22px #16a34a55}
+.seg{display:flex;background:#e9edf1;border-radius:11px;padding:4px;margin:14px 0 4px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:10px;font:700 14px "Segoe UI",system-ui,sans-serif;color:var(--cz)}
+.seg button.on{background:#fff;color:var(--azd);box-shadow:0 2px 6px #0002}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+#d-svg{width:100%;height:260px;background:#f6f8fa;border:1px solid var(--bd);border-radius:12px;touch-action:none;margin-top:8px}
+.pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,44px);gap:5px;flex:none}
+.pad button{border:1px solid var(--bd);background:#fff;border-radius:10px;font-size:20px;color:var(--tx)}
+.pad button.on{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.linha{display:flex;gap:12px;align-items:center;margin-top:12px}
+.linha .med{flex:1;display:flex;flex-direction:column;gap:7px}
+.info{font-size:13px;color:var(--cz);margin-top:6px}
+#msg{position:fixed;left:14px;right:14px;bottom:16px;z-index:9;background:var(--nv1);color:#fff;border-radius:12px;padding:13px;font-size:14px;font-weight:600;display:none;text-align:center;box-shadow:0 8px 24px #0004}
+#msg.erro{background:var(--vm)}
+.vazio{text-align:center;color:var(--cz);padding:48px 10px}
+dl{display:grid;grid-template-columns:auto 1fr;margin:14px 0 0;font-size:14px;border-top:1px solid #eaeef2}
+dt,dd{padding:9px 0;border-bottom:1px solid #eaeef2;margin:0}
+dt{color:var(--cz);padding-right:16px;font-weight:600}
+dd{text-align:right}
+.hi{padding:9px 0;border-bottom:1px solid #eaeef2}.hi:last-child{border-bottom:0}.hq{display:flex;justify-content:space-between;gap:8px;font-size:14px}.hq span{color:var(--cz);font-size:12px}.hd{font-size:13px;color:var(--cz);margin-top:2px}
+.quem{font-size:12px;color:var(--cz);margin:0 2px 8px}.lnk2{color:var(--az);font-weight:700;cursor:pointer}
+/* 02/12 menu do SM + Clientes (painel da OS) */
+header .sm{cursor:pointer;position:relative}header .sm:after{content:'▾';position:absolute;right:-9px;bottom:-2px;font-size:10px;color:#fff9}
+#menu{position:fixed;inset:0;z-index:20;background:#0006;display:none}#menu.on{display:block}
+#menu .pn{position:absolute;top:0;left:0;bottom:0;width:min(290px,82vw);background:#fff;padding:16px 12px;box-shadow:4px 0 24px #0004;display:flex;flex-direction:column;gap:6px}
+#menu .pn b{font-size:12px;color:var(--cz);text-transform:uppercase;letter-spacing:.05em;margin:4px 6px 8px}
+#menu .it{display:flex;align-items:center;gap:12px;border:0;background:none;border-radius:11px;padding:13px 12px;font:600 16px "Segoe UI",system-ui,sans-serif;color:var(--tx);text-align:left}
+#menu .it.on{background:var(--azs);color:var(--azd)}#menu .it span{font-size:20px;width:26px;text-align:center}
+.cli-g{margin:16px 2px 6px;font-weight:800;font-size:13px;color:var(--azd);text-transform:uppercase;letter-spacing:.03em}
+.cli{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:11px 12px;margin-bottom:8px;box-shadow:0 1px 2px #0000000a}.cli:active{background:var(--azs)}
+.cli .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.cli .t b{font-size:16px}.cli .t span{font-size:12px;color:var(--cz)}
+.ets{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.et{font-size:12px;font-weight:600;border-radius:99px;padding:3px 9px;background:#eef2f6;color:var(--cz)}
+.et.on{color:#fff;background:var(--c)}.et i{font-style:normal;font-weight:800}
+.etc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.etb{background:#fff;border:1px solid var(--bd);border-top:4px solid var(--c);border-radius:12px;padding:10px 8px;text-align:center}
+.etb .d{font-size:26px;font-weight:800;color:var(--c);line-height:1}.etb .n{font-weight:700;font-size:13px;margin-top:4px}.etb small{display:block;font-size:11px;color:var(--cz);margin-top:2px}
+.etb button{margin-top:8px;width:100%;border:0;border-radius:8px;padding:8px 4px;font:700 13px "Segoe UI",system-ui,sans-serif;background:var(--c);color:#fff}.etb button.p{background:#fff;color:var(--c);border:1px solid var(--c)}
+.sec{font-size:12px;font-weight:800;color:var(--cz);text-transform:uppercase;letter-spacing:.05em;margin:16px 2px 6px}
+.li{display:flex;gap:10px;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eaeef2;font-size:14px}.li:last-child{border-bottom:0}.li b{white-space:nowrap}
+.lk{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;margin-top:8px;color:var(--tx);text-decoration:none;font-weight:600;background:#fff}.lk small{margin-left:auto;color:var(--cz);font-weight:400}
+</style></head><body>
+<header><button id="voltar" style="display:none">‹</button><span class="sm">SM</span><h1 id="titulo">Estoque de sobras</h1><button id="hist" title="Histórico">🕘</button><button id="novo">＋ Adicionar</button></header>
+<div id="inst" style="display:none;background:#e8f0fe;padding:10px 14px;text-align:center"><a id="instb" target="_top" style="display:inline-block;background:var(--az);color:#fff;border-radius:9px;padding:10px 16px;font-weight:700;text-decoration:none;cursor:pointer"></a></div>
+<main id="app"><div class="vazio">Carregando…</div></main>
+<div id="msg"></div>
+<div id="menu"><div class="pn"><b>Studio Mob</b>
+  <button class="it" data-ir="estoque"><span>♻</span>Estoque de sobras</button>
+  <button class="it" data-ir="clientes"><span>👥</span>Clientes</button>
+  <button class="it" data-ir="instalar"><span>📲</span>Instalar no celular</button>
+</div></div>
+<script>/* Studio Mob 02/12: tela fica no aparelho (abre na hora); dados pela API do Apps Script */ window.SM_API='https://script.google.com/macros/s/AKfycbzc9nRjN4tF26O0J9_z3LDD0soZhwo8b_LUwgKxuhA4qEaKXYckVGQz64I5-q7saGo/exec';</script>
 <script>
-// Studio Mob (02/12): app instalável (PWA) que abre o app do Apps Script em tela cheia.
-// Trocar a URL aqui se o app do Apps Script mudar de implantação.
-var APP = 'https://script.google.com/macros/s/AKfycbzc9nRjN4tF26O0J9_z3LDD0soZhwo8b_LUwgKxuhA4qEaKXYckVGQz64I5-q7saGo/exec';
-var f = document.createElement('iframe');
-f.src = APP + location.search; // ?id=S0001 (QR) passa adiante
-f.allow = 'camera; clipboard-write; fullscreen';
-f.onload = function () { var c = document.getElementById('c'); if (c) c.remove(); };
-document.body.appendChild(f);
+// 02/12 VELOCIDADE: no app instalado (GitHub, window.SM_API) a tela já está no aparelho e os dados vêm por fetch
+// (API JSON do Apps Script). Aberto pelo link /exec (QR) continua com google.script.run.
+var API = window.SM_API || '';
+var ID0 = API ? (new URLSearchParams(location.search).get('id') || '').replace(/[^A-Za-z0-9]/g, '') : '__ID__';
+// 02/12: link antigo (script.google.com) não instala → botão leva ao github.io; no github.io o botão instala direto
+var APP_URL = 'https://studiomobmarcenaria-cmd.github.io/app/', PROMPT = null;
+function botaoInst(txt, href, fn) { var b = $('#instb'); b.textContent = txt; if (href) b.href = href; b.onclick = fn || null; $('#inst').style.display = 'block'; }
+function pedirInst() { if (!PROMPT) return; var p = PROMPT; PROMPT = null; $('#inst').style.display = 'none'; p.prompt(); }
+if (API) {
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); PROMPT = e; botaoInst('📲 Instalar o app neste celular', '', pedirInst); });
+  window.addEventListener('appinstalled', function () { PROMPT = null; $('#inst').style.display = 'none'; });
+} else setTimeout(function () { botaoInst('📲 Abrir o app novo (instala no celular)', APP_URL + (ID0 && ID0.indexOf('__') !== 0 ? '?id=' + ID0 : '')); }, 0);
+var NOVO = (function () { try { return !localStorage.getItem('sm_tok'); } catch (e) { return true; } })();
+var S = { tok: (function () { try { var k = localStorage.getItem('sm_tok'); if (k) return k; k = ''; var a = new Uint8Array(18); (window.crypto || window.msCrypto).getRandomValues(a); for (var i = 0; i < a.length; i++) k += ('0' + a[i].toString(16)).slice(-2); localStorage.setItem('sm_tok', k); return k; } catch (e) { var r = ''; for (var j = 0; j < 36; j++) r += Math.floor(Math.random() * 16).toString(16); return r; } })(), adm: false, nome: (function () { try { return localStorage.getItem('sm_nome') || ''; } catch (e) { return ''; } })(), lista: [], mat: '', busca: '', todas: false, ab: {}, tela: 'lista', atual: null };
+var $ = function (s) { return document.querySelector(s); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function mm(v) { v = Math.round(Number(v) * 10) / 10; return String(v).replace('.', ','); }
+function num(s) { return Number(String(s || '').replace(',', '.')) || 0; }
+function n4(n) { return ('000' + n).slice(-4); }
+function nome(s) { return s.num ? 'Nº ' + n4(s.num) : s.id; }
+function matEsp(s) { return s.material + ' ' + mm(s.esp) + 'mm'; }
+function aviso(t, erro, ms) { var m = $('#msg'); m.textContent = t; m.className = erro ? 'erro' : ''; m.style.display = t ? 'block' : 'none'; clearTimeout(aviso.t); if (t && ms !== 0) aviso.t = setTimeout(function () { m.style.display = 'none'; }, ms || 2500); }
+function rodar(fn, arg, ok, falha) {
+  if (!API) { google.script.run.withSuccessHandler(ok).withFailureHandler(falha)[fn](arg); return; }
+  fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, arg: arg }) })
+    .then(function (r) { return r.json(); }).then(ok).catch(function (e) { falha(e && e.message ? e : { message: 'sem internet?' }); });
+}
+function chama(fn, arg, ok) {
+  aviso('Aguarde…', false, 0);
+  if (arg === undefined) arg = {};
+  arg.tok = S.tok; arg.quem = S.nome;
+  rodar(fn, arg, function (res) { aviso(''); if (res && res.acesso) { aguardar(res.acesso); return; } if (res && res.pendente) { aviso(res.msg, false, 5000); if (S.lista.length) lista(); else carregar(); return; } if (!res || !res.ok) { aviso((res && res.erro) || 'Erro', true, 5000); return; } ok(res); },
+    function (e) { aviso('Erro: ' + (e && e.message || e), true, 6000); });
+}
+function ler(fn, arg, ok) {
+  arg.tok = S.tok; arg.quem = S.nome;
+  rodar(fn, arg, function (res) { if (res && res.ok) ok(res); }, function () {});
+}
+function entrar() {
+  clearTimeout(S.poll);
+  var temId0 = ID0 && ID0.indexOf('__') !== 0;
+  if (!temId0 && !S.ini) { // 02/12: abre na hora com o que ficou guardado no aparelho
+    S.ini = 1;
+    try { S.adm = localStorage.getItem('sm_adm') === '1'; } catch (e) {}
+    var gl = S.modo === 'clientes' ? guardado('sm_clis') : guardado('sm_lista');
+    if (gl && S.modo === 'clientes') { S.tela = 'clis'; cab('Clientes', false, false); clisDesenhar(gl); }
+    else if (gl) { S.lista = gl; lista(); }
+  }
+  chama('entrar', {}, function (r) {
+    if (r.nome) S.nome = r.nome; S.adm = !!r.admin;
+    try { localStorage.setItem('sm_adm', S.adm ? '1' : '0'); } catch (e) {}
+    if (r.estado === 'aprovado') setTimeout(adiantar, 300); // 02/12: já busca clientes e detalhes em segundo plano
+    var temId = temId0;
+    if (r.estado === 'aprovado' && !temId && S.modo === 'clientes') clientes(); // 02/12: abre onde parou (menu do SM)
+    else if (r.estado === 'aprovado') { if (temId) modo('estoque'); carregar(function () { if (temId) ver(ID0); else lista(); }); }
+    else aguardar(r.estado);
+  });
+}
+function aguardar(estado) {
+  clearTimeout(S.poll); S.tela = 'espera';
+  $('#titulo').textContent = 'Acesso'; $('#voltar').style.display = 'none'; $('#novo').style.display = 'none'; $('#hist').style.display = 'none';
+  var neg = estado === 'bloqueado';
+  $('#app').innerHTML = '<div class="box" style="text-align:center;padding:26px 16px"><div style="font-size:40px">' + (neg ? '⛔' : '⏳') + '</div><div class="big" style="font-size:19px;margin-top:6px">' + (neg ? 'Acesso negado' : 'Aguardando aprovação') + '</div>' +
+    '<div class="info" style="font-size:14px;margin-top:8px">' + (neg ? 'O administrador não liberou este aparelho.' : 'Seu pedido foi enviado ao administrador. Assim que ele aprovar, o estoque abre aqui.') + '</div><div class="info">Nome: <b>' + esc(S.nome) + '</b></div></div>' +
+    '<button class="bt" id="w-ok">Verificar de novo</button>';
+  $('#w-ok').onclick = entrar;
+  if (!neg) S.poll = setTimeout(entrar, 20000);
+}
+function pedirNome(depois) {
+  $('#titulo').textContent = 'Quem está usando?'; $('#voltar').style.display = 'none'; $('#novo').style.display = 'none'; $('#hist').style.display = 'none';
+  $('#app').innerHTML = '<div class="box"><label>Seu nome</label><input id="q-nome" placeholder="ex.: João" value="' + esc(S.nome) + '"><div class="info">Seu nome fica registrado no histórico de tudo que você alterar.</div></div><button class="bt" id="q-ok">Continuar</button>';
+  $('#q-ok').onclick = function () { var n = $('#q-nome').value.trim(); if (n.length < 2) { aviso('Digite seu nome.', true); return; } S.nome = n; try { localStorage.setItem('sm_nome', n); } catch (e) {} depois(); };
+}
+function histHtml(its, comId) {
+  if (!its.length) return '<div class="vazio">Nenhuma alteração registrada.</div>';
+  return its.map(function (h) { return '<div class="hi"><div class="hq"><b>' + esc(h.quem || '—') + '</b><span>' + esc(h.q) + '</span></div><div class="hd">' + esc(h.acao) + (comId ? ' · ' + esc(h.nome) : '') + (h.det ? ' — ' + esc(h.det) : '') + '</div></div>'; }).join('');
+}
+function historico() {
+  S.tela = 'hist'; cab('Histórico', true, false);
+  $('#app').innerHTML = '<div class="vazio">Carregando…</div>';
+  ler('historico', { id: '' }, function (r) { if (S.tela === 'hist') $('#app').innerHTML = '<div class="box">' + histHtml(r.itens, true) + '</div>'; });
+}
+function pontos(s) {
+  var ps = null; try { ps = s.forma ? (typeof s.forma === 'string' ? JSON.parse(s.forma) : s.forma) : null; } catch (e) {}
+  return ps && ps.length >= 3 ? ps : null;
+}
+// desenho da sobra: x = comprimento (veio →), y para cima; útil tracejado quando irregular
+function desenho(s, W, H, cotas) {
+  var ps = pontos(s), c = +s.comp, l = +s.larg, ret = [[0, 0], [c, 0], [c, l], [0, l]];
+  var tudo = (ps || []).concat(ret), xs = tudo.map(function (p) { return p[0]; }), ys = tudo.map(function (p) { return p[1]; });
+  var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
+  var M = cotas ? 34 : 4, k = Math.min((W - 2 * M) / (x1 - x0 || 1), (H - 2 * M) / (y1 - y0 || 1));
+  var ox = (W - (x1 - x0) * k) / 2, oy = (H - (y1 - y0) * k) / 2;
+  var X = function (x) { return ox + (x - x0) * k; }, Y = function (y) { return H - oy - (y - y0) * k; };
+  var P = function (a) { return a.map(function (p) { return X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1); }).join(' '); };
+  var g = ps ? '<polygon points="' + P(ps) + '" fill="#fde68a" stroke="#92400e" stroke-width="1.5"/><polygon points="' + P(ret) + '" fill="#bbf7d0" fill-opacity=".75" stroke="#166534" stroke-width="1" stroke-dasharray="5 3"/>'
+    : '<polygon points="' + P(ret) + '" fill="#bbf7d0" stroke="#166534" stroke-width="1.5"/>';
+  if (cotas) {
+    if (ps) ps.forEach(function (p, i) {
+      var q = ps[(i + 1) % ps.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d * k > 34) { var mx = (X(p[0]) + X(q[0])) / 2, my = (Y(p[1]) + Y(q[1])) / 2, vt = Math.abs(q[0] - p[0]) < Math.abs(q[1] - p[1]);
+        g += '<text x="' + mx + '" y="' + my + '" font-size="11" fill="#92400e" text-anchor="middle" dy="-3"' + (vt ? ' transform="rotate(-90 ' + mx + ' ' + my + ')"' : '') + '>' + mm(d) + '</text>'; }
+    });
+    g += '<text x="' + (X(0) + X(c)) / 2 + '" y="' + (Y(Math.min(0, y0)) + 18) + '" font-size="13" font-weight="700" text-anchor="middle" fill="#166534">' + mm(c) + ' (veio →)</text>';
+    var lx = X(Math.min(0, x0)) - 12, ly = (Y(0) + Y(l)) / 2;
+    g += '<text x="' + lx + '" y="' + ly + '" font-size="13" font-weight="700" text-anchor="middle" fill="#166534" transform="rotate(-90 ' + lx + ' ' + ly + ')">' + mm(l) + '</text>';
+  }
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" xmlns="http://www.w3.org/2000/svg"' + (cotas ? ' style="width:100%;height:auto"' : '') + '>' + g + '</svg>';
+}
+
+// ---------------------------------------------------------------- lista
+function carregar(depois) {
+  chama('listar', {}, function (r) { S.lista = r.sobras || []; try { localStorage.setItem('sm_lista', JSON.stringify(S.lista)); } catch (e) {} if (S.modo === 'clientes') return; depois ? depois() : lista(); }); // 02/12: listar lento não cobre a tela Clientes
+}
+function cab(t, voltar, novo) { $('#hist').style.display = novo ? '' : 'none'; $('#titulo').textContent = t; $('#voltar').style.display = voltar ? '' : 'none'; $('#novo').style.display = novo ? '' : 'none'; }
+function lista() {
+  S.tela = 'lista'; cab('Estoque de sobras', false, true);
+  var mats = {}; S.lista.forEach(function (s) { if (s.status === 'disponivel') mats[matEsp(s)] = 1; });
+  var h = '<div class="quem">👤 ' + esc(S.nome) + (S.adm ? ' · administrador' : '') + '</div><div style="display:flex;gap:8px"><div class="barra" style="flex:1"><span class="lupa">⌕</span><input id="busca" placeholder="Buscar nº, medida, material…" value="' + esc(S.busca) + '"></div>' +
+    '<button class="bt" id="qr-bt" style="width:auto;padding:0 14px;margin-bottom:10px;white-space:nowrap" title="Ler o QR da etiqueta">📷 QR</button></div>';
+  h += '<div class="chips"><button class="chip' + (S.mat ? '' : ' on') + '" data-m="">Todos</button>' + Object.keys(mats).sort().map(function (m) { return '<button class="chip' + (S.mat === m ? ' on' : '') + '" data-m="' + esc(m) + '">' + esc(m) + '</button>'; }).join('') +
+    '<button class="chip' + (S.todas ? ' on' : '') + '" data-todas="1">' + (S.todas ? '✓ ' : '') + 'Usadas também</button></div><div id="cards"></div>';
+  $('#app').innerHTML = h;
+  $('#busca').oninput = function (e) { S.busca = e.target.value; cards(); };
+  $('#qr-bt').onclick = qrLer;
+  [].forEach.call(document.querySelectorAll('.chip'), function (b) { b.onclick = function () { if (b.dataset.todas) S.todas = !S.todas; else S.mat = b.dataset.m; lista(); }; });
+  cards();
+}
+function cards() {
+  var q = S.busca.toLowerCase().trim();
+  var ss = S.lista.filter(function (s) {
+    if (!S.todas && s.status !== 'disponivel') return false;
+    if (S.mat && matEsp(s) !== S.mat) return false;
+    if (!q) return true;
+    return [s.id, nome(s), n4(s.num), s.material, s.comp + 'x' + s.larg, s.comp + ' x ' + s.larg, s.projeto, s.cliente, s.local, s.obs].join(' ').toLowerCase().indexOf(q) >= 0;
+  });
+  ss.sort(function (a, b) { return matEsp(a).localeCompare(matEsp(b)) || (b.comp * b.larg - a.comp * a.larg); });
+  if (!ss.length) { $('#cards').innerHTML = '<div class="vazio">Nenhuma sobra' + (q ? ' com “' + esc(q) + '”' : '') + '.</div>'; return; }
+  var cont = {}; ss.forEach(function (s) { cont[matEsp(s)] = (cont[matEsp(s)] || 0) + 1; }); var nm = Object.keys(cont).length;
+  var h = '<div class="res">' + ss.length + (ss.length === 1 ? ' sobra' : ' sobras') + ' · ' + nm + (nm === 1 ? ' material' : ' materiais') + (q ? '' : ' <a class="lnk" id="tg">' + (Object.keys(cont).every(function (k) { return S.ab[k]; }) ? 'Recolher tudo' : 'Abrir tudo') + '</a>') + '</div>', g = null, g0 = null;
+  ss.forEach(function (s) {
+    if (matEsp(s) !== g) { g = matEsp(s); if (g0 !== null) h += '</div>'; g0 = g; var ab = q || S.ab[g]; h += '<div class="grupo" data-g="' + esc(g) + '"><b class="seta2">' + (ab ? '▾' : '▸') + '</b>' + esc(g) + '<span>' + cont[g] + '</span></div><div class="gcorpo"' + (ab ? '' : ' style="display:none"') + '>'; }
+    h += '<div class="card" data-id="' + esc(s.id) + '">' + '<div class="fig">' + desenho(s, 78, 54) + '</div><div class="info1"><div><span class="n">' + esc(nome(s)) + '</span>' + (s.status !== 'disponivel' ? '<span class="st ' + s.status + '">' + s.status + '</span>' : '') + '</div>' +
+      '<div class="m">' + mm(s.comp) + ' × ' + mm(s.larg) + ' <span style="font-weight:500;color:var(--cz);font-size:12px">mm</span></div><div class="tags">' + (pontos(s) ? '<span class="tag irr">irregular</span>' : '') + (s.local ? '<span class="tag loc">📍 ' + esc(s.local) + '</span>' : '') + '<span class="tag">' + ((s.comp * s.larg) / 1e6).toFixed(2).replace('.', ',') + ' m²</span>' + (s.projeto || s.origem ? '<span class="tag">' + esc(s.projeto || s.origem) + '</span>' : '') + '</div></div><span class="seta">›</span></div>';
+  });
+  if (g0 !== null) h += '</div>';
+  $('#cards').innerHTML = h;
+  [].forEach.call(document.querySelectorAll('.grupo'), function (e) { e.onclick = function () { S.ab[e.dataset.g] = !S.ab[e.dataset.g]; cards(); }; });
+  if ($('#tg')) $('#tg').onclick = function () { var tudo = Object.keys(cont).every(function (k) { return S.ab[k]; }); Object.keys(cont).forEach(function (k) { S.ab[k] = !tudo; }); cards(); };
+  [].forEach.call(document.querySelectorAll('.card'), function (c) { c.onclick = function () { ver(c.dataset.id); }; });
+}
+
+// ---------------------------------------------------------------- 02/12: ler QR da etiqueta
+// câmera ao vivo (se o navegador deixar dentro do app) → senão foto. Decodifica com BarcodeDetector (Android) ou jsQR.
+var QR = { st: null, raf: 0 };
+function qrId(txt) { var m = String(txt || '').match(/[?&]id=([^&#\s]+)/i) || String(txt || '').match(/\bS\s*0*(\d{1,6})\b/i); if (!m) return null; return /^\d+$/.test(m[1]) ? 'S' + ('000' + parseInt(m[1], 10)).slice(-4) : decodeURIComponent(m[1]).toUpperCase(); }
+function qrLib(ok) {
+  if (window.BarcodeDetector || window.jsQR) return ok();
+  var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+  s.onload = ok; s.onerror = function () { aviso('Não consegui carregar o leitor de QR (sem internet?).', true, 5000); }; document.head.appendChild(s);
+}
+// fonte = video/canvas/img → texto do QR (ou null)
+function qrDecode(src, w, h, ok) {
+  if (window.BarcodeDetector) {
+    try { new BarcodeDetector({ formats: ['qr_code'] }).detect(src).then(function (r) { ok(r && r[0] ? r[0].rawValue : null); }, function () { qrDecodeJs(src, w, h, ok); }); return; } catch (e) {}
+  }
+  qrDecodeJs(src, w, h, ok);
+}
+function qrDecodeJs(src, w, h, ok) {
+  if (!window.jsQR) return qrLib(function () { window.jsQR ? qrDecodeJs(src, w, h, ok) : ok(null); });
+  var k = Math.min(1, 1000 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  var g = c.getContext('2d'); g.drawImage(src, 0, 0, c.width, c.height);
+  var r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height); ok(r ? r.data : null);
+}
+function qrAchou(txt) {
+  var id = qrId(txt); qrFechar();
+  if (!id) { aviso('Esse QR não é de uma sobra.', true, 4000); return; }
+  if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) {}
+  ver(id);
+}
+function qrFechar() { cancelAnimationFrame(QR.raf); if (QR.st) QR.st.getTracks().forEach(function (t) { t.stop(); }); QR.st = null; var o = $('#qr-ov'); if (o) o.remove(); }
+function qrLer() {
+  qrLib(function () {});
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return qrFoto();
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (st) {
+    QR.st = st;
+    var o = document.createElement('div'); o.id = 'qr-ov';
+    o.style.cssText = 'position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center';
+    o.innerHTML = '<video id="qr-v" playsinline muted style="width:100%;max-height:75vh;object-fit:cover"></video>' +
+      '<div style="position:absolute;width:62vw;height:62vw;max-width:320px;max-height:320px;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 2000px #0006"></div>' +
+      '<div style="position:absolute;top:18px;left:0;right:0;text-align:center;color:#fff;font-weight:700">Aponte para o QR da etiqueta</div>' +
+      '<div style="position:absolute;bottom:22px;left:14px;right:14px;display:flex;gap:10px"><button class="bt c" id="qr-foto">📷 Usar foto</button><button class="bt r" id="qr-x">Fechar</button></div>';
+    document.body.appendChild(o);
+    $('#qr-x').onclick = qrFechar; $('#qr-foto').onclick = function () { qrFechar(); qrFoto(); };
+    var v = $('#qr-v'); v.srcObject = st; v.play();
+    var ocup = false, t0 = 0;
+    (function loop(t) {
+      if (!QR.st) return;
+      QR.raf = requestAnimationFrame(loop);
+      if (ocup || t - t0 < 250 || v.readyState < 2) return;
+      ocup = true; t0 = t;
+      qrDecode(v, v.videoWidth, v.videoHeight, function (txt) { ocup = false; if (txt && QR.st) qrAchou(txt); });
+    })(0);
+  }, qrSemCamera); // câmera ao vivo bloqueada (app do Google) → foto (precisa de um toque: o navegador não abre sozinho)
+}
+function qrSemCamera() {
+  var o = document.createElement('div'); o.id = 'qr-ov';
+  o.style.cssText = 'position:fixed;inset:0;z-index:20;background:#0009;display:flex;align-items:flex-end;padding:14px';
+  o.innerHTML = '<div class="box" style="width:100%;margin:0"><b>Ler QR por foto</b><div class="info">A câmera ao vivo não abriu aqui. Tire uma foto da etiqueta (perto e reta).</div>' +
+    '<div class="acoes" style="margin-top:12px"><button class="bt" id="qr-f2">📷 Tirar foto</button><button class="bt c" id="qr-x2">Cancelar</button></div></div>';
+  document.body.appendChild(o);
+  $('#qr-x2').onclick = qrFechar; $('#qr-f2').onclick = function () { qrFechar(); qrFoto(); };
+}
+function qrFoto() {
+  var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment');
+  i.onchange = function () {
+    var f = i.files && i.files[0]; if (!f) return;
+    aviso('Lendo o QR…', false, 0);
+    var img = new Image(); img.onload = function () {
+      qrDecode(img, img.naturalWidth, img.naturalHeight, function (txt) { URL.revokeObjectURL(img.src); if (txt) { aviso(''); qrAchou(txt); } else aviso('Não achei QR na foto. Tire mais perto e reto.', true, 5000); });
+    };
+    img.src = URL.createObjectURL(f);
+  };
+  i.click();
+}
+
+// ---------------------------------------------------------------- uma sobra
+function ver(id) {
+  var s = S.lista.filter(function (x) { return x.id === id; })[0];
+  if (!s) { aviso('Sobra ' + id + ' não está no estoque.', true, 5000); lista(); return; }
+  S.atual = s; S.tela = 'ver'; cab(nome(s), true, false);
+  var disp = s.status === 'disponivel';
+  var h = '<div class="box"><div><span class="big">' + esc(nome(s)) + '</span><span class="st ' + s.status + '">' + s.status + '</span></div>' +
+    '<div style="font-size:20px;font-weight:700;margin-top:2px">' + mm(s.comp) + ' × ' + mm(s.larg) + ' mm</div><div class="info">' + esc(matEsp(s)) + ' · ' + esc(s.id) + '</div>' +
+    '<div class="fig2">' + desenho(s, 600, 330, true) + '</div>' + (pontos(s) ? '<div class="info">Irregular: verde = área útil.</div>' : '') +
+    '<dl>' + [['Local', s.local], ['Projeto', s.projeto], ['Cliente', s.cliente], ['Origem', s.origem], ['Obs.', s.obs], ['Criada', s.criada], ['Atualizada', s.atualizada]].filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl></div>';
+  if (disp) h += '<div class="acoes"><button class="bt v" id="a-usar">✔ Usei inteira</button><button class="bt l" id="a-aj">✂ Cortei / ajustar</button>' +
+    '<button class="bt c" id="a-info">📍 Local / obs.</button><button class="bt r" id="a-desc">🗑 Descartar</button></div>';
+  else if (s.status === 'usada' || s.status === 'descartada') h += '<button class="bt" id="a-volt">↺ Voltar para o estoque</button>';
+  else h += '<div class="info">Esta sobra não está no estoque (' + esc(s.status) + ').</div>';
+  $('#app').innerHTML = h;
+  ler('historico', { id: s.id, max: 6 }, function (r) { if (!r.itens.length || S.tela !== 'ver' || !S.atual || S.atual.id !== s.id) return; var el = document.createElement('div'); el.className = 'box'; el.style.marginTop = '12px'; el.innerHTML = '<b>Histórico</b>' + histHtml(r.itens, false); $('#app').appendChild(el); });
+  var at = function (r) { S.lista = S.lista.map(function (x) { return x.id === r.sobra.id ? r.sobra : x; }); aviso('Salvo ✔'); ver(r.sobra.id); };
+  if ($('#a-usar')) $('#a-usar').onclick = function () { if (confirm('Sobra ' + nome(s) + ' usada inteira? Sai do estoque.')) chama('acao', { acao: 'usar', id: s.id }, at); };
+  if ($('#a-desc')) $('#a-desc').onclick = function () { if (confirm('Descartar a sobra ' + nome(s) + '?')) chama('acao', { acao: 'descartar', id: s.id }, at); };
+  if ($('#a-volt')) $('#a-volt').onclick = function () { chama('acao', { acao: 'voltar', id: s.id }, at); };
+  if ($('#a-aj')) $('#a-aj').onclick = function () { editor(s); };
+  if ($('#a-info')) $('#a-info').onclick = function () {
+    var loc = prompt('Local (prateleira, canto…):', s.local || ''); if (loc === null) return;
+    var ob = prompt('Observação:', s.obs || ''); if (ob === null) return;
+    chama('acao', { acao: 'info', id: s.id, local: loc, obs: ob }, at);
+  };
+}
+
+// ---------------------------------------------------------------- adicionar / ajustar (retângulo ou linhas)
+var D = { pts: [[0, 0]], dir: [1, 0], fechado: false };
+var SETAS = { '0,1': '↑', '-1,0': '←', '1,0': '→', '0,-1': '↓' };
+function editor(s) {
+  var aj = !!s; S.tela = 'ed'; cab(aj ? 'Ajustar ' + nome(s) : 'Adicionar sobra', true, false);
+  var mats = {}; S.lista.forEach(function (x) { mats[x.material] = 1; });
+  var ps = aj ? pontos(s) : null;
+  D = { pts: [[0, 0]], dir: [1, 0], fechado: false };
+  if (aj) D.pts = (ps || [[0, 0], [+s.comp, 0], [+s.comp, +s.larg], [0, +s.larg]]).map(function (p) { return [+p[0], +p[1]]; }), D.fechado = true;
+  var h = '<div class="box">' + (aj ? '<div class="info">' + esc(matEsp(s)) + ' · ' + esc(s.id) + ' — desenhe o que <b>sobrou</b>. Mesmo nº e mesmo QR.</div>'
+      : '<label>Material</label><input id="e-mat" list="l-mat" placeholder="ex.: MDF Branco TX"><datalist id="l-mat">' + Object.keys(mats).sort().map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist>' +
+        '<div class="g3"><div><label>Espessura (mm)</label><input id="e-esp" inputmode="decimal" placeholder="15"></div><div><label>Quantidade</label><input id="e-qtd" inputmode="numeric" value="1"></div><div><label>Local</label><input id="e-loc" placeholder="opcional"></div></div>') +
+    '<div class="seg"><button data-modo="ret" class="' + (ps ? '' : 'on') + '">▭ Retângulo</button><button data-modo="lin" class="' + (ps ? 'on' : '') + '">✎ Linhas</button><button data-modo="foto">📷 Foto</button></div>' +
+    '<div id="m-ret"' + (ps ? ' style="display:none"' : '') + '><div class="g2"><div><label>Comprimento (veio →) mm</label><input id="e-c" inputmode="decimal" value="' + (aj && !ps ? s.comp : '') + '"></div><div><label>Largura mm</label><input id="e-l" inputmode="decimal" value="' + (aj && !ps ? s.larg : '') + '"></div></div></div>' +
+    '<div id="m-lin"' + (ps ? '' : ' style="display:none"') + '><svg id="d-svg" xmlns="http://www.w3.org/2000/svg"></svg>' +
+      '<div class="linha"><div class="pad"><span></span><button data-d="0,1">↑</button><span></span><button data-d="-1,0">←</button><button id="d-desf" style="font-size:15px">↶</button><button data-d="1,0">→</button><span></span><button data-d="0,-1">↓</button><span></span></div>' +
+      '<div class="med"><input id="d-med" inputmode="decimal" placeholder="Medida da linha (mm)"><button class="bt" id="d-add">＋ Linha <span id="d-seta">→</span></button>' +
+      '<div class="g2"><button class="bt c" id="d-fechar">⟲ Fechar</button><button class="bt c" id="d-limpar">Limpar</button></div></div></div>' +
+      '<div class="info" id="d-info"></div></div>' + fotoHtml() +
+    (aj ? '' : '<label>Observação</label><input id="e-obs" placeholder="opcional">') + '</div>' +
+    '<button class="bt v" id="e-salvar">' + (aj ? '💾 Salvar medida nova' : '💾 Adicionar ao estoque') + '</button>';
+  $('#app').innerHTML = h;
+  fotoIniciar();
+  [].forEach.call(document.querySelectorAll('[data-modo]'), function (b) { b.onclick = function () {
+    [].forEach.call(document.querySelectorAll('[data-modo]'), function (x) { x.classList.toggle('on', x === b); });
+    $('#m-ret').style.display = b.dataset.modo === 'ret' ? '' : 'none'; $('#m-foto').style.display = b.dataset.modo === 'foto' ? '' : 'none'; if (b.dataset.modo === 'foto') fDesenhar(); $('#m-lin').style.display = b.dataset.modo === 'lin' ? '' : 'none';
+    if (b.dataset.modo === 'lin') dDesenhar();
+  }; });
+  [].forEach.call(document.querySelectorAll('[data-d]'), function (b) { b.onclick = function () { D.dir = b.dataset.d.split(',').map(Number); dDesenhar(); $('#d-med').focus(); }; });
+  $('#d-med').oninput = dDesenhar;
+  $('#d-med').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); dLinha(); } };
+  $('#d-add').onclick = dLinha;
+  $('#d-desf').onclick = function () { if (D.fechado) D.fechado = false; else if (D.pts.length > 1) D.pts.pop(); dDesenhar(); };
+  $('#d-fechar').onclick = function () { if (D.pts.length > 2) { D.fechado = true; dDesenhar(); } else aviso('Faça pelo menos 2 linhas.', true); };
+  $('#d-limpar').onclick = function () { D = { pts: [[0, 0]], dir: [1, 0], fechado: false }; dDesenhar(); };
+  $('#e-salvar').onclick = function () { salvar(s); };
+  dDesenhar();
+}
+// ---------------------------------------------------------------- desenhar pela FOTO: toca/arrasta nos cantos (ajusta no esquadro sozinho)
+// e depois digita a medida real de cada linha → vira o mesmo desenho do modo Linhas (D), que salva igual
+var F = { img: null, pts: [], fechado: false, orto: null, down: null, drag: null, sel: -1 };
+function fotoHtml() {
+  return '<div id="m-foto" style="display:none">' +
+    '<label class="bt c" style="display:block;text-align:center;cursor:pointer">📷 Tirar / escolher foto<input type="file" id="f-arq" accept="image/*" capture="environment" style="display:none"></label>' +
+    '<canvas id="f-cv" style="display:none;width:100%;margin-top:8px;touch-action:none;border-radius:12px;border:1px solid var(--bd);background:#000"></canvas>' +
+    '<div class="info" id="f-info">Fotografe a sobra de cima, inteira. Depois toque nos cantos em sequência (ou arraste o dedo de um canto ao outro). Toque no 1º ponto (verde) para fechar.</div>' +
+    '<div class="g2" style="margin-top:8px"><button class="bt c" id="f-desf">↶ Desfazer</button><button class="bt c" id="f-limpar">Limpar</button></div>' +
+    '<div id="f-meds"></div>' +
+    '<button class="bt v" id="f-usar" style="display:none;margin-top:10px">✔ Usar estas medidas</button></div>';
+}
+function fotoIniciar() {
+  F = { img: null, pts: [], fechado: false, orto: null, down: null, drag: null, sel: -1 };
+  var cv = $('#f-cv'); if (!cv) return;
+  $('#f-arq').onchange = function (e) {
+    var file = e.target.files && e.target.files[0]; if (!file) return;
+    var im = new Image();
+    im.onload = function () { F.img = im; F.pts = []; F.fechado = false; F.orto = null; F.sel = -1; cv.style.display = ''; cv.width = 0; fDesenhar(); fMeds(); };
+    im.src = URL.createObjectURL(file);
+  };
+  var pos = function (e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  cv.onpointerdown = function (e) {
+    if (!F.img) return; e.preventDefault(); var p = pos(e);
+    if (F.fechado) {
+      var k = fAresta(p); if (k < 0) return; F.sel = k; fDesenhar();
+      var inp = document.querySelector('[data-fi="' + k + '"]'); if (inp) { inp.focus(); inp.scrollIntoView({ block: 'center' }); }
+      return;
+    }
+    try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    if (!F.pts.length) F.pts.push(p);
+    F.down = p; F.drag = fSnap(p); fDesenhar();
+  };
+  cv.onpointermove = function (e) { if (!F.down) return; F.drag = fSnap(pos(e)); fDesenhar(); };
+  cv.onpointerup = function (e) {
+    if (!F.down) return;
+    var p = fSnap(pos(e)), z = F.pts[0], u = F.pts[F.pts.length - 1]; F.down = null; F.drag = null;
+    if (F.pts.length === 1 && Math.hypot(p.x - z.x, p.y - z.y) < 12) { fDesenhar(); return; } // só marcou o 1º canto
+    if (F.pts.length >= 3 && Math.hypot(p.x - z.x, p.y - z.y) < 26) fFechar();
+    else if (Math.hypot(p.x - u.x, p.y - u.y) > 10) F.pts.push(p);
+    fDesenhar(); fMeds();
+  };
+  $('#f-desf').onclick = function () { if (F.fechado) { F.fechado = false; F.orto = null; } else F.pts.pop(); F.sel = -1; fDesenhar(); fMeds(); };
+  $('#f-limpar').onclick = function () { F.pts = []; F.fechado = false; F.orto = null; F.sel = -1; fDesenhar(); fMeds(); };
+  $('#f-usar').onclick = fUsar;
+}
+// ajuste automático enquanto desenha: linha quase reta vira reta (horizontal/vertical) e alinha com o 1º canto
+function fSnap(p) {
+  var u = F.pts[F.pts.length - 1], z = F.pts[0]; if (!u) return p;
+  var q = { x: p.x, y: p.y }, dx = q.x - u.x, dy = q.y - u.y;
+  if (Math.abs(dy) < 0.3 * Math.abs(dx)) q.y = u.y; else if (Math.abs(dx) < 0.3 * Math.abs(dy)) q.x = u.x;
+  if (F.pts.length >= 2) { if (Math.abs(q.x - z.x) < 14) q.x = z.x; if (Math.abs(q.y - z.y) < 14) q.y = z.y; }
+  return q;
+}
+// esquadreja o contorno: cada lado vira horizontal ou vertical; lados seguidos na mesma direção viram um só
+function fOrto(ps) {
+  var v = ps.map(function (p) { return { x: p.x, y: p.y }; }), o = [], i, n;
+  for (i = 0; i < v.length; i++) { var a = v[i], b = v[(i + 1) % v.length]; o.push(Math.abs(b.x - a.x) >= Math.abs(b.y - a.y) ? 'H' : 'V'); }
+  for (;;) {
+    var achou = false;
+    for (i = 0; i < v.length && v.length > 4; i++) { var j = (i + 1) % v.length; if (o[i] === o[j]) { v.splice(j, 1); o.splice(j, 1); achou = true; break; } }
+    if (!achou) break;
+  }
+  n = v.length;
+  for (i = 0; i < n; i++) if (o[i] === o[(i + 1) % n]) return null;
+  if (n < 4 || n % 2) return null;
+  var val = [];
+  for (i = 0; i < n; i++) { var a2 = v[i], b2 = v[(i + 1) % n]; val.push(o[i] === 'H' ? (a2.y + b2.y) / 2 : (a2.x + b2.x) / 2); }
+  var out = [];
+  for (i = 0; i < n; i++) { var ant = (i - 1 + n) % n; out.push(o[i] === 'H' ? { x: val[ant], y: val[i] } : { x: val[i], y: val[ant] }); }
+  return out;
+}
+function fFechar() {
+  var o = fOrto(F.pts);
+  if (!o) { aviso('Não consegui esquadrejar: marque os cantos em sequência, só com linhas retas.', true, 5000); return; }
+  F.fechado = true; F.orto = o; F.sel = -1;
+}
+function fAresta(p) {
+  var ps = F.orto || [], best = -1, bd = 24;
+  ps.forEach(function (a, i) {
+    var b = ps[(i + 1) % ps.length], dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
+    var t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2)), d = Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+    if (d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+function fValor(i) { var e = document.querySelector('[data-fi="' + i + '"]'); return e ? num(e.value) : 0; }
+function fDesenhar() {
+  var cv = $('#f-cv'); if (!cv || !F.img) return;
+  var W = cv.clientWidth || 340, H = Math.round(W * F.img.height / F.img.width), dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; }
+  var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.drawImage(F.img, 0, 0, W, H);
+  var ps = F.fechado ? F.orto : F.pts, i;
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  if (ps.length) {
+    g.beginPath(); g.moveTo(ps[0].x, ps[0].y); for (i = 1; i < ps.length; i++) g.lineTo(ps[i].x, ps[i].y);
+    if (F.fechado) { g.closePath(); g.fillStyle = 'rgba(34,197,94,.25)'; g.fill(); }
+    g.strokeStyle = '#22c55e'; g.lineWidth = 3; g.stroke();
+  }
+  if (F.drag && F.pts.length) { var u = F.pts[F.pts.length - 1]; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(u.x, u.y); g.lineTo(F.drag.x, F.drag.y); g.strokeStyle = '#facc15'; g.lineWidth = 3; g.stroke(); g.setLineDash([]); }
+  ps.forEach(function (p, k) { g.beginPath(); g.arc(p.x, p.y, k === 0 && !F.fechado ? 9 : 5, 0, 7); g.fillStyle = k === 0 ? '#16a34a' : '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#14532d'; g.stroke(); });
+  if (F.fechado) ps.forEach(function (p, k) {
+    var q = ps[(k + 1) % ps.length], mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, v = fValor(k), t = (k + 1) + (v ? ' · ' + mm(v) : '');
+    g.font = '700 13px Segoe UI, sans-serif'; var w = g.measureText(t).width + 16;
+    g.fillStyle = k === F.sel ? '#7c3aed' : '#14304f'; g.beginPath(); if (g.roundRect) g.roundRect(mx - w / 2, my - 11, w, 22, 11); else g.rect(mx - w / 2, my - 11, w, 22); g.fill();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, mx, my);
+  });
+}
+function fMeds() {
+  var box = $('#f-meds'); if (!box) return;
+  if (!F.fechado) {
+    box.innerHTML = ''; $('#f-usar').style.display = 'none';
+    $('#f-info').textContent = !F.img ? 'Fotografe a sobra de cima, inteira. Depois toque nos cantos em sequência (ou arraste o dedo de um canto ao outro). Toque no 1º ponto (verde) para fechar.'
+      : F.pts.length ? F.pts.length + ' canto(s). Continue nos cantos; toque no ponto verde para fechar.' : 'Toque no primeiro canto da sobra.';
+    return;
+  }
+  $('#f-info').textContent = 'Contorno ajustado no esquadro. Agora toque em cada linha (na foto ou na lista) e digite a medida real.';
+  var ps = F.orto, h = '<label>Medida real de cada linha (mm)</label><div class="info">Pode deixar 1 horizontal e 1 vertical em branco: eu calculo pelas outras.</div><div class="g2">';
+  ps.forEach(function (p, i) {
+    var q = ps[(i + 1) % ps.length], hor = Math.abs(q.x - p.x) >= Math.abs(q.y - p.y), seta = hor ? (q.x > p.x ? '→' : '←') : (q.y > p.y ? '↓' : '↑');
+    h += '<div><label style="margin-top:6px">Linha ' + (i + 1) + ' ' + seta + '</label><input data-fi="' + i + '" inputmode="decimal" placeholder="mm"></div>';
+  });
+  box.innerHTML = h + '</div>'; $('#f-usar').style.display = '';
+  [].forEach.call(box.querySelectorAll('[data-fi]'), function (inp) {
+    inp.oninput = fDesenhar;
+    inp.onfocus = function () { F.sel = Number(inp.dataset.fi); fDesenhar(); };
+  });
+}
+function fUsar() {
+  var ps = F.orto, n = ps.length, ds = [], L = [], i, est = false;
+  for (i = 0; i < n; i++) { var p = ps[i], q = ps[(i + 1) % n], dx = q.x - p.x, dy = q.y - p.y; ds.push(Math.abs(dx) >= Math.abs(dy) ? [dx > 0 ? 1 : -1, 0] : [0, dy > 0 ? -1 : 1]); L.push(fValor(i) || 0); }
+  var px = function (j) { var a = ps[j], b = ps[(j + 1) % n]; return Math.hypot(b.x - a.x, b.y - a.y); };
+  var conh = 0, pxc = 0; for (i = 0; i < n; i++) if (L[i] > 0) { conh += L[i]; pxc += px(i); }
+  if (!conh) { aviso('Digite pelo menos uma medida.', true); return; }
+  var k = conh / pxc;
+  [0, 1].forEach(function (ax) {
+    var vaz = []; for (i = 0; i < n; i++) if (ds[i][ax] && !(L[i] > 0)) vaz.push(i);
+    vaz.slice(0, -1).forEach(function (j) { L[j] = Math.round(px(j) * k); est = true; });
+    if (vaz.length) { var j = vaz[vaz.length - 1], s = 0; for (i = 0; i < n; i++) if (i !== j && ds[i][ax]) s += ds[i][ax] * L[i]; L[j] = Math.round(-s / ds[j][ax]); }
+  });
+  for (i = 0; i < n; i++) if (!(L[i] > 0)) { aviso('As medidas não fecham (linha ' + (i + 1) + ' ficaria ' + mm(L[i]) + ' mm). Confira.', true, 5000); return; }
+  var sx = 0, sy = 0; for (i = 0; i < n; i++) { sx += ds[i][0] * L[i]; sy += ds[i][1] * L[i]; }
+  if (Math.abs(sx) > 1 || Math.abs(sy) > 1) { aviso('As medidas não fecham: sobram ' + mm(Math.abs(sx)) + ' mm na horizontal e ' + mm(Math.abs(sy)) + ' mm na vertical.', true, 6000); return; }
+  var pts = [[0, 0]]; for (i = 0; i < n - 1; i++) { var u = pts[pts.length - 1]; pts.push([u[0] + ds[i][0] * L[i], u[1] + ds[i][1] * L[i]]); }
+  var mx = Math.min.apply(0, pts.map(function (p2) { return p2[0]; })), my = Math.min.apply(0, pts.map(function (p2) { return p2[1]; }));
+  D = { pts: pts.map(function (p2) { return [p2[0] - mx, p2[1] - my]; }), dir: [1, 0], fechado: true };
+  document.querySelector('[data-modo="lin"]').click();
+  aviso(est ? 'Pronto! Linhas em branco estimadas pela foto: confira o desenho.' : 'Pronto! Confira o desenho e salve.', false, 4000);
+}
+function dLinha() {
+  if (D.fechado) { aviso('Formato fechado. ↶ para mexer.', true); return; }
+  var m = num($('#d-med').value); if (!(m > 0)) { aviso('Digite a medida da linha.', true); return; }
+  var u = D.pts[D.pts.length - 1], p = [Math.round((u[0] + D.dir[0] * m) * 10) / 10, Math.round((u[1] + D.dir[1] * m) * 10) / 10];
+  var s0 = D.pts[0];
+  if (D.pts.length > 2 && Math.hypot(p[0] - s0[0], p[1] - s0[1]) < 1) D.fechado = true; else D.pts.push(p);
+  $('#d-med').value = ''; dDesenhar();
+  // próxima direção sugerida: gira 90° no sentido anti-horário (contorno comum)
+  if (!D.fechado) { D.dir = [-D.dir[1], D.dir[0]]; dDesenhar(); }
+}
+function dDesenhar() {
+  var sv = $('#d-svg'); if (!sv) return;
+  var u = D.pts[D.pts.length - 1], med = num($('#d-med') && $('#d-med').value), alvo = !D.fechado && med > 0 ? [u[0] + D.dir[0] * med, u[1] + D.dir[1] * med] : null;
+  var ps = D.pts.concat(alvo ? [alvo] : []), xs = ps.map(function (p) { return p[0]; }), ys = ps.map(function (p) { return p[1]; });
+  var x0 = Math.min.apply(0, xs.concat([0])), x1 = Math.max.apply(0, xs.concat([300])), y0 = Math.min.apply(0, ys.concat([0])), y1 = Math.max.apply(0, ys.concat([200]));
+  var pad = Math.max(x1 - x0, y1 - y0) * 0.14 + 30, v = { x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad };
+  // mantém a proporção da caixa (260 px de altura)
+  var r = (sv.clientWidth || 340) / 260; if (v.w / v.h < r) { var nw = v.h * r; v.x -= (nw - v.w) / 2; v.w = nw; } else { var nh = v.w / r; v.y -= (nh - v.h) / 2; v.h = nh; }
+  var k = v.w / (sv.clientWidth || 340), P = function (p) { return p[0] + ',' + (-p[1]); };
+  sv.setAttribute('viewBox', v.x + ' ' + (-(v.y + v.h)) + ' ' + v.w + ' ' + v.h);
+  var g = '';
+  if (D.pts.length > 1) g += '<path d="M' + D.pts.map(P).join('L') + (D.fechado ? 'Z' : '') + '" fill="' + (D.fechado ? '#bbf7d0' : 'none') + '" fill-opacity=".6" stroke="#16a34a" stroke-width="' + 2.5 * k + '" stroke-linejoin="round"/>';
+  var f = D.fechado ? dForma() : null;
+  if (f && f.irregular) g += '<rect x="' + f.util[0] + '" y="' + (-(f.util[1] + f.util[3])) + '" width="' + f.util[2] + '" height="' + f.util[3] + '" fill="none" stroke="#166534" stroke-dasharray="' + 6 * k + '" stroke-width="' + 1.5 * k + '"/>';
+  var lados = D.pts.length - 1 + (D.fechado ? 1 : 0);
+  for (var i = 0; i < lados; i++) {
+    var a = D.pts[i], b = D.pts[(i + 1) % D.pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1e-6) continue;
+    var nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L, off = 14 * k;
+    g += '<text x="' + ((a[0] + b[0]) / 2 - nx * off) + '" y="' + (-((a[1] + b[1]) / 2 - ny * off)) + '" font-size="' + 13 * k + '" text-anchor="middle" dominant-baseline="central" fill="#166534" font-weight="700">' + mm(L) + '</text>';
+  }
+  if (alvo) g += '<path d="M' + P(u) + 'L' + P(alvo) + '" stroke="#7c3aed" stroke-width="' + 2 * k + '" stroke-dasharray="' + 8 * k + '"/>';
+  if (!D.fechado) g += '<circle cx="' + u[0] + '" cy="' + (-u[1]) + '" r="' + 6 * k + '" fill="#7c3aed"/>';
+  g += '<circle cx="' + D.pts[0][0] + '" cy="' + (-D.pts[0][1]) + '" r="' + 4.5 * k + '" fill="#16a34a"/>';
+  sv.innerHTML = g;
+  [].forEach.call(document.querySelectorAll('[data-d]'), function (b) { b.classList.toggle('on', b.dataset.d === D.dir.join(',')); });
+  if ($('#d-seta')) $('#d-seta').textContent = SETAS[D.dir.join(',')] || '';
+  if ($('#d-info')) $('#d-info').textContent = D.fechado ? (f ? 'Fechado · útil ' + mm(f.util[2]) + ' × ' + mm(f.util[3]) + (f.irregular ? ' (irregular)' : '') : 'Formato inválido') :
+    (D.pts.length - 1) + ' linha(s). Escolha a seta, digite a medida e ＋ Linha. Volte ao ponto verde para fechar.';
+}
+function dentro(ps, x, y) { var n = false; for (var i = 0, j = ps.length - 1; i < ps.length; j = i++) { var a = ps[i], b = ps[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) n = !n; } return n; }
+// formato fechado → maior retângulo dentro (útil) + forma relativa ao útil (mesma conta do SketchUp)
+function dForma() {
+  if (!D.fechado || D.pts.length < 3) return null;
+  var ps = D.pts, uniq = function (a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }).sort(function (p, q) { return p - q; }); };
+  var xs = uniq(ps.map(function (p) { return p[0]; })), ys = uniq(ps.map(function (p) { return p[1]; }));
+  if (xs.length < 2 || ys.length < 2) return null;
+  var best = null;
+  for (var a = 0; a < xs.length - 1; a++) for (var b = a + 1; b < xs.length; b++) for (var c = 0; c < ys.length - 1; c++) for (var d = c + 1; d < ys.length; d++) {
+    var w = xs[b] - xs[a], h = ys[d] - ys[c]; if (best && w * h <= best[2] * best[3]) continue;
+    var ok = true;
+    for (var i = a; i < b && ok; i++) for (var j = c; j < d && ok; j++) if (!dentro(ps, (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2)) ok = false;
+    if (ok) best = [xs[a], ys[c], w, h];
+  }
+  if (!best) return null;
+  var ar = 0; ps.forEach(function (p, i) { var q = ps[(i + 1) % ps.length]; ar += p[0] * q[1] - q[0] * p[1]; }); ar = Math.abs(ar) / 2;
+  var irr = ar > best[2] * best[3] * 1.0001;
+  return { util: best, irregular: irr, forma: irr ? ps.map(function (p) { return [Math.round(p[0] - best[0]), Math.round(p[1] - best[1])]; }) : null };
+}
+function salvar(s) {
+  if ($('#m-foto') && $('#m-foto').style.display !== 'none') { aviso('Termine a foto: preencha as medidas e toque em "Usar estas medidas".', true, 4500); return; }
+  var lin = $('#m-lin').style.display !== 'none', c, l, forma = '';
+  if (lin) {
+    var f = dForma(); if (!f) { aviso('Desenhe e feche o formato (volte ao ponto verde ou ⟲ Fechar).', true, 4000); return; }
+    c = f.util[2]; l = f.util[3]; forma = f.forma ? JSON.stringify(f.forma) : '';
+  } else { c = num($('#e-c').value); l = num($('#e-l').value); }
+  if (!(c > 0) || !(l > 0)) { aviso('Medidas inválidas.', true); return; }
+  if (s) {
+    if (!confirm('Sobra ' + nome(s) + ' fica com ' + mm(c) + ' × ' + mm(l) + (forma ? ' (irregular)' : '') + '?')) return;
+    chama('acao', { acao: 'ajustar', id: s.id, comp: c, larg: l, forma: forma }, function (r) { S.lista = S.lista.map(function (x) { return x.id === r.sobra.id ? r.sobra : x; }); aviso('Medida salva ✔'); ver(r.sobra.id); });
+    return;
+  }
+  var mat = $('#e-mat').value.trim(), esp = num($('#e-esp').value), q = Math.max(1, parseInt($('#e-qtd').value, 10) || 1);
+  if (!mat || !(esp > 0)) { aviso('Preencha material e espessura.', true); return; }
+  chama('acao', { acao: 'criar', qtd: q, nova: { material: mat, esp: esp, comp: c, larg: l, forma: forma, local: $('#e-loc').value.trim(), obs: $('#e-obs').value.trim() } }, function (r) {
+    aviso('Adicionada(s): ' + r.novas.join(', '), false, 4000);
+    carregar(function () { r.novas.length === 1 ? ver(r.novas[0]) : lista(); });
+  });
+}
+
+$('#novo').onclick = function () { editor(null); };
+$('#hist').onclick = function () { historico(); };
+$('#voltar').onclick = function () { if (S.tela === 'cli' || (S.tela === 'inst' && S.modo === 'clientes')) clientes(); else if (S.tela === 'inst' && !S.lista.length) carregar(); else if (S.tela === 'ed' && S.atual && $('#titulo').textContent.indexOf('Ajustar') === 0) ver(S.atual.id); else lista(); };
+
+// ---------------------------------------------------------------- 02/12 MENU (ícone SM) + CLIENTES (painel da OS)
+var ET_COR = { projeto: '#3d8bdb', producao: '#d97706', montagem: '#16a34a' };
+function modo(m) { S.modo = m; try { localStorage.setItem('sm_modo', m); } catch (e) {} }
+$('header .sm').onclick = function () {
+  if (S.tela === 'espera' || !S.nome) return;
+  [].forEach.call(document.querySelectorAll('#menu .it'), function (b) { b.classList.toggle('on', b.dataset.ir === (S.modo || 'estoque')); });
+  $('#menu').classList.add('on');
+};
+$('#menu').onclick = function (e) {
+  var b = e.target.closest('.it'); $('#menu').classList.remove('on'); if (!b) return;
+  if (b.dataset.ir === 'instalar') { instalar(); return; }
+  modo(b.dataset.ir);
+  if (b.dataset.ir === 'clientes') clientes(); else if (S.lista.length) lista(); else carregar();
+};
+function clientes() {
+  modo('clientes'); S.tela = 'clis'; cab('Clientes', false, false);
+  // 02/12: mostra na hora a última lista guardada no aparelho e atualiza quando o servidor responde
+  var cc = guardado('sm_clis');
+  if (cc) clisDesenhar(cc); else $('#app').innerHTML = '<div class="vazio">Carregando…</div>';
+  (cc ? ler : chama)('clientes', {}, function (r) {
+    if (S.tela !== 'clis') return;
+    var l = r.clientes || [], js = JSON.stringify(l);
+    try { if (localStorage.getItem('sm_clis') === js) return; localStorage.setItem('sm_clis', js); } catch (e) {}
+    clisDesenhar(l);
+  });
+}
+// 02/12: instalar = atalho na tela inicial (ícone SM, abre em tela cheia). Apps Script não permite app de loja/PWA.
+function instalar() {
+  if (PROMPT) { pedirInst(); return; }
+  S.tela = 'inst'; cab('Instalar no celular', true, false);
+  var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  var passo = function (n, t) { return '<div style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><b style="flex:none;width:26px;height:26px;border-radius:50%;background:var(--az);color:#fff;display:flex;align-items:center;justify-content:center">' + n + '</b><div style="font-size:15px;line-height:1.4">' + t + '</div></div>'; };
+  var LK = '<a href="https://studiomobmarcenaria-cmd.github.io/app/" target="_top" rel="noopener"><b>studiomobmarcenaria-cmd.github.io/app</b></a>';
+  var and = passo(1, 'No <b>Chrome</b> (não dentro do WhatsApp), abra ' + LK + '. Pelo link script.google.com <b>não instala</b>.') + passo(2, 'Toque em <b>Instalar app</b> (aviso embaixo) ou nos <b>⋮</b> › <b>Instalar app</b>.') + passo(3, 'Confirme <b>Instalar</b>.') + passo(4, 'Pronto: o app <b>Studio Mob</b> fica na lista de apps do celular. Na 1ª vez, digite seu nome de novo.');
+  var ip = passo(1, 'No <b>Safari</b>, abra ' + LK + '.') + passo(2, 'Toque em <b>Compartilhar</b> (quadrado com a seta ↑, embaixo).') + passo(3, 'Role e toque em <b>Adicionar à Tela de Início</b> › <b>Adicionar</b>.') + passo(4, 'Pronto: o ícone <b>SM</b> fica na tela do celular.');
+  $('#app').innerHTML = '<div class="box"><div class="big" style="font-size:18px">' + (ios ? '📱 iPhone' : '📱 Android') + '</div>' + (ios ? ip : and) + '</div>' +
+    '<div class="box"><div class="info">' + (ios ? 'Android' : 'iPhone') + ':</div>' + (ios ? and : ip) + '</div>' +
+    '<div class="info" style="padding:0 4px">O app atualiza sozinho: não precisa instalar de novo quando mudar.</div>';
+}
+function guardado(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+function clisDesenhar(l) {
+  {
+    if (!l.length) { $('#app').innerHTML = '<div class="vazio">Nenhum projeto com OS ainda.<br>No SketchUp: escolha a OS na Central e salve o arquivo.</div>'; return; }
+    var h = '<div class="barra"><span class="lupa">⌕</span><input id="cb" placeholder="Buscar cliente, OS, projeto…" value="' + esc(S.cbusca || '') + '"></div><div id="cls"></div>';
+    $('#app').innerHTML = h;
+    var desenha = function () {
+      var q = (S.cbusca || '').toLowerCase(), g = null, out = '';
+      l.filter(function (c) { return !q || [c.os.cliente, c.os.numero, c.os.descricao, c.projeto].join(' ').toLowerCase().indexOf(q) >= 0; }).forEach(function (c) {
+        var cl = c.os.cliente || 'Sem cliente';
+        if (cl !== g) { g = cl; out += '<div class="cli-g">' + esc(cl) + '</div>'; }
+        out += '<div class="cli" data-p="' + esc(c.pid) + '"><div class="t"><b>' + esc(c.projeto) + '</b><span>OS ' + esc(c.os.numero) + '</span></div>' +
+          (c.os.descricao ? '<div class="info" style="margin-top:2px">' + esc(c.os.descricao) + '</div>' : '') +
+          '<div class="ets">' + c.etapas.map(function (e) { return '<span class="et' + (e.rodando ? ' on' : '') + '" style="--c:' + ET_COR[e.k] + '">' + (e.rodando ? '● ' : '') + esc(e.nome) + ' <i>' + e.dias + 'd</i></span>'; }).join('') + '</div></div>';
+      });
+      $('#cls').innerHTML = out || '<div class="vazio">Nada encontrado.</div>';
+      [].forEach.call(document.querySelectorAll('.cli'), function (c) { c.onclick = function () { cliente(c.dataset.p); }; });
+    };
+    $('#cb').oninput = function (e) { S.cbusca = e.target.value; desenha(); };
+    desenha();
+  }
+}
+function etapasHtml(c) {
+  return '<div class="etc">' + c.etapas.map(function (e) {
+    var st = e.rodando ? '● desde ' + esc(e.desde) : e.periodos ? 'pausado ' + esc(e.desde) : 'não iniciado';
+    return '<div class="etb" style="--c:' + ET_COR[e.k] + '"><div class="d">' + e.dias + '</div><div class="n">' + esc(e.nome) + '</div><small>' + st + '</small>' +
+      (c.adm ? '<button data-k="' + e.k + '" class="' + (e.rodando ? 'p' : '') + '">' + (e.rodando ? '⏸ Pausar' : e.periodos ? '▶ Retomar' : '▶ Iniciar') + '</button>' : '') + '</div>';
+  }).join('') + '</div>';
+}
+var TIPOS = [['chapa', 'Chapas'], ['fita', 'Fitas de borda'], ['ferragem', 'Ferragens'], ['outro', 'Outros itens']];
+function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+// 02/12: depois de entrar, busca clientes + detalhes de cada um em segundo plano (abrir cliente = na hora)
+function adiantar() {
+  if (S.adiantou) return; S.adiantou = 1;
+  ler('clientes', {}, function (r) {
+    var l = r.clientes || [], js = JSON.stringify(l), velho = null;
+    try { velho = localStorage.getItem('sm_clis'); localStorage.setItem('sm_clis', js); } catch (e) {}
+    if (S.tela === 'clis' && velho !== js) clisDesenhar(l);
+    l.forEach(function (c, i) {
+      setTimeout(function () {
+        ler('cliente', { pid: c.pid }, function (x) {
+          var g = guardado('sm_cli_' + c.pid), novo = JSON.stringify(x.cliente);
+          if (g && JSON.stringify(g) === novo) return;
+          guardar('sm_cli_' + c.pid, x.cliente);
+          if (S.tela === 'cli' && S.cpid === c.pid) cliDesenhar(x.cliente);
+        });
+      }, i * 200);
+    });
+  });
+  if (!S.lista.length) ler('listar', {}, function (r) { S.lista = r.sobras || []; guardar('sm_lista', S.lista); });
+}
+function cliente(pid) {
+  S.tela = 'cli'; S.cpid = pid;
+  var g = guardado('sm_cli_' + pid);
+  if (g) cliDesenhar(g); else { cab('Carregando…', true, false); $('#app').innerHTML = '<div class="vazio">Carregando…</div>'; }
+  (g ? ler : chama)('cliente', { pid: pid }, function (r) {
+    if (S.tela !== 'cli' || S.cpid !== pid) return;
+    if (g && JSON.stringify(g) === JSON.stringify(r.cliente)) return;
+    guardar('sm_cli_' + pid, r.cliente); cliDesenhar(r.cliente);
+  });
+}
+function cliDesenhar(c) {
+  {
+    S.cli = c;
+    cab((c.os.cliente || c.projeto), true, false);
+    var h = '<div class="box" style="padding:12px 14px"><div class="t" style="display:flex;justify-content:space-between"><b style="font-size:17px">' + esc(c.projeto) + '</b><span class="tag loc">OS ' + esc(c.os.numero) + '</span></div>' +
+      (c.os.descricao ? '<div class="info">' + esc(c.os.descricao) + '</div>' : '') + '<div class="info">Atualizado ' + esc(c.atualizado) + '</div></div>';
+    h += '<div id="etc">' + etapasHtml(c) + '</div>';
+    // lista de materiais
+    h += '<div class="sec">Lista de materiais</div><div class="box">';
+    var tem = false;
+    TIPOS.forEach(function (t) {
+      var its = (c.lista || []).filter(function (i) { return (i.tipo || 'outro') === t[0]; });
+      if (!its.length) return; tem = true;
+      h += '<div class="info" style="font-weight:700;margin:6px 0 2px">' + t[1] + '</div>' + its.map(function (i) { return '<div class="li"><span>' + esc(i.nome) + '</span><b>' + mm(i.qtd) + ' ' + esc(i.un || 'un') + '</b></div>'; }).join('');
+    });
+    h += (tem ? '' : '<div class="info">Nenhum item na lista ainda.</div>') + '</div>';
+    // padrões
+    if ((c.padroes || []).length) h += '<div class="sec">Padrões do projeto</div><div class="box">' + c.padroes.map(function (p) { return '<div class="li"><span>' + esc(p[0]) + '</span><b>' + esc(p[1]) + '</b></div>'; }).join('') + '</div>';
+    // planos de corte
+    h += '<div class="sec">Planos de corte</div>';
+    h += (c.planos || []).length ? c.planos.map(function (p) {
+      return '<div class="box" style="padding:11px 13px"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(p.material + ' ' + (p.std || '')) + '</b><span class="info" style="margin:0">' + esc(p.num) + '</span></div>' +
+        '<div class="info" style="margin-top:2px">' + p.n_chapas + ' chapa(s) · ' + p.n_pecas + ' peça(s)' + (p.cortadas ? ' · ' + p.cortadas + ' cortada(s)' : '') + '</div>' +
+        ((p.pdfs || []).filter(function (f) { return f.url; }).map(function (f) { return '<a class="lk" href="' + esc(f.url) + '" target="_blank" rel="noopener">📄 Plano de corte (PDF)<small>' + esc(f.data) + '</small></a>'; }).join('') || '<div class="info">PDF ainda não salvo.</div>') + '</div>';
+    }).join('') : '<div class="box"><div class="info">Nenhum plano de corte ainda.</div></div>';
+    // 3D
+    h += '<div class="sec">Projeto 3D</div>';
+    h += c.p3d && c.p3d.ok ? '<a class="lk" href="' + esc(c.p3d.url + '&tok=' + encodeURIComponent(S.tok)) + '" target="_blank" onclick="return abrir3d(this.href)">🧊 Abrir o 3D<small>' + esc(c.p3d.data) + '</small></a>'
+      // 02/12: link do arquivo no Drive saiu — no celular abre no app do Drive (Gemini), que não roda o 3D
+      :'<div class="box"><div class="info">3D ainda não gerado (salve o projeto no SketchUp).</div></div>';
+    $('#app').innerHTML = h;
+    ligarEtapas(c);
+  }
+}
+function ligarEtapas(c) {
+  [].forEach.call(document.querySelectorAll('#etc button[data-k]'), function (b) {
+    b.onclick = function () {
+      var pausar = b.textContent.indexOf('Pausar') >= 0;
+      if (pausar && !confirm('Pausar esta etapa?')) return;
+      chama('etapa', { pid: c.pid, k: b.dataset.k }, function (r) { c.etapas = r.etapas; guardar('sm_cli_' + c.pid, c); $('#etc').innerHTML = etapasHtml(c); ligarEtapas(c); aviso('Salvo ✔'); });
+    };
+  });
+}
+try { S.modo = localStorage.getItem('sm_modo') || 'estoque'; } catch (e) { S.modo = 'estoque'; }
+window.addEventListener('resize', function () { if (S.tela === 'ed') dDesenhar(); });
+function iniciar() { if (S.nome) entrar(); else pedirNome(entrar); }
+// 02/12: 1ª vez no app novo → traz o aparelho/nome já aprovados do app antigo (mesmo celular), sem pedir acesso de novo
+if (API && NOVO) {
+  var mig = document.createElement('iframe'), feito = false;
+  var seguir = function () { if (feito) return; feito = true; window.removeEventListener('message', ouvir); try { mig.remove(); } catch (e) {} iniciar(); };
+  var ouvir = function (e) {
+    var d = e.data || {};
+    if (!d.sm_mig) return;
+    if (d.tok && String(d.tok).length >= 16) {
+      S.tok = String(d.tok); try { localStorage.setItem('sm_tok', S.tok); } catch (x) {}
+      if (d.nome) { S.nome = String(d.nome); try { localStorage.setItem('sm_nome', S.nome); } catch (x) {} }
+      if (d.adm) try { localStorage.setItem('sm_adm', d.adm); } catch (x) {}
+    }
+    seguir();
+  };
+  window.addEventListener('message', ouvir);
+  mig.style.display = 'none'; mig.src = API + '?mig=1'; document.body.appendChild(mig);
+  setTimeout(seguir, 9000);
+  $('#app').innerHTML = '<div class="vazio">Preparando o app…</div>';
+} else iniciar();
+// 02/12: 3D abre DENTRO do app (camada por cima), sem sair para o navegador/Gemini
+function abrir3d(url) {
+  try {
+    var v = document.getElementById('v3d');
+    if (v) v.remove();
+    v = document.createElement('div'); v.id = 'v3d';
+    v.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column';
+    v.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:#14304f;color:#fff;font:600 15px system-ui">' +
+      '<button id="v3d-x" style="background:none;border:0;color:#fff;font-size:20px;padding:2px 8px">✕</button><span>Projeto 3D</span></div>' +
+      '<iframe src="' + url.replace(/"/g, '&quot;') + '" style="flex:1;border:0;width:100%" allow="fullscreen; camera"></iframe>';
+    document.body.appendChild(v);
+    document.getElementById('v3d-x').onclick = function () { v.remove(); };
+    return false;
+  } catch (e) { return true; } // falhou: abre como link normal
+}
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-</script>
-</body>
-</html>
+</script></body></html>
