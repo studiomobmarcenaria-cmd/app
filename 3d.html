@@ -251,11 +251,15 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   var q=new URLSearchParams(location.search), p=q.get('p')||'';
   function rodar(){var s=document.createElement('script');s.src='3d.js';document.body.appendChild(s);}
   if(!p){rodar();return;}
+  // guarda no aparelho: abre na hora; se o projeto mudou (gerado diferente), atualiza e recarrega
+  var K='sm3d:'+p, g=null; try{g=JSON.parse(localStorage.getItem(K)||'null');}catch(e){}
+  function usar(d){window.SMV_DATA=d;if(d.nome)document.title=d.nome+' · Studio Mob 3D';}
+  if(g&&g.malhas){usar(g);rodar();}
   fetch(APP+'?d3='+encodeURIComponent(p)).then(function(r){return r.json();}).then(function(d){
-    if(d&&d.malhas){window.SMV_DATA=d;if(d.nome)document.title=d.nome+' · Studio Mob 3D';}
-    else{var l=document.getElementById('load');if(l)l.textContent=(d&&d.erro)||'3D não encontrado';return;}
-    rodar();
-  }).catch(function(){var l=document.getElementById('load');if(l)l.textContent='Sem conexão. Tente de novo.';});
-})();
+    if(!(d&&d.malhas)){if(!g){var l=document.getElementById('load');if(l)l.textContent=(d&&d.erro)||'3D não encontrado';}return;}
+    if(g&&g.gerado===d.gerado)return;
+    try{localStorage.setItem(K,JSON.stringify(d));}catch(e){}
+    if(g)location.reload();else{usar(d);rodar();}
+  }).catch(function(){if(!g){var l=document.getElementById('load');if(l)l.textContent='Sem conexão. Tente de novo.';}});})();
 </script>
 </body></html>
