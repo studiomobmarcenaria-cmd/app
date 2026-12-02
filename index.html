@@ -420,7 +420,17 @@ function qrFoto() {
 }
 
 // ---------------------------------------------------------------- uma sobra
+// 02/12: etiqueta de sobra usada num plano → o resto que ficou com o nº dela
+function herdeira(id) {
+  for (var i = 0; i < 20; i++) {
+    var o = S.lista.filter(function (x) { return x.id === id; })[0]; if (o && o.status === 'disponivel') break;
+    var h = S.lista.filter(function (x) { return x.herda === id && x.status !== 'apagada' && x.status !== 'destravada'; })[0]; if (!h) break;
+    id = h.id;
+  }
+  return id;
+}
 function ver(id) {
+  id = herdeira(id);
   var s = S.lista.filter(function (x) { return x.id === id; })[0];
   if (!s) { aviso('Sobra ' + id + ' não está no estoque.', true, 5000); lista(); return; }
   S.atual = s; S.tela = 'ver'; cab(nome(s), true, false);
@@ -459,12 +469,12 @@ function editor(s) {
   var ps = aj ? pontos(s) : null;
   D = { pts: [[0, 0]], dir: [1, 0], fechado: false };
   if (aj) D.pts = (ps || [[0, 0], [+s.comp, 0], [+s.comp, +s.larg], [0, +s.larg]]).map(function (p) { return [+p[0], +p[1]]; }), D.fechado = true;
-  var h = '<div class="box">' + (aj ? '<div class="info">' + esc(matEsp(s)) + ' · ' + esc(s.id) + ' — desenhe o que <b>sobrou</b>. Mesmo nº e mesmo QR.</div>'
+  var h = '<div class="box">' + (aj ? '<div class="info">' + esc(matEsp(s)) + ' · ' + esc(s.id) + ' — mesmo nº e mesmo QR.</div>'
       : '<label>Material</label><input id="e-mat" list="l-mat" placeholder="ex.: MDF Branco TX"><datalist id="l-mat">' + Object.keys(mats).sort().map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist>' +
         '<div class="g2"><div><label>Espessura (mm)</label><input id="e-esp" inputmode="decimal" placeholder="15"></div><div><label>Quantidade</label><input id="e-qtd" inputmode="numeric" value="1"></div></div>') +
-    '<div class="seg"><button data-modo="ret" class="' + (ps ? '' : 'on') + '">Retângulo</button><button data-modo="lin" class="' + (ps ? 'on' : '') + '">Linhas</button><button data-modo="foto">Foto</button></div>' +
-    '<div id="m-ret"' + (ps ? ' style="display:none"' : '') + '><div class="g2"><div><label>Comprimento (veio →)</label><input id="e-c" inputmode="decimal" value="' + (aj && !ps ? s.comp : '') + '"></div><div><label>Largura (mm)</label><input id="e-l" inputmode="decimal" value="' + (aj && !ps ? s.larg : '') + '"></div></div></div>' +
-    '<div id="m-lin"' + (ps ? '' : ' style="display:none"') + '><svg id="d-svg" xmlns="http://www.w3.org/2000/svg"></svg>' +
+    '<div class="seg">' + (aj ? '<button data-modo="cor" class="on">Cortar</button>' : '') + '<button data-modo="ret" class="' + (aj ? '' : 'on') + '">Retângulo</button><button data-modo="lin">Linhas</button><button data-modo="foto">Foto</button></div>' +
+    (aj ? cHtml(true) : '') + '<div id="m-ret"' + (aj ? ' style="display:none"' : '') + '><div class="g2"><div><label>Comprimento (veio →)</label><input id="e-c" inputmode="decimal" value="' + (aj && !ps ? s.comp : '') + '"></div><div><label>Largura (mm)</label><input id="e-l" inputmode="decimal" value="' + (aj && !ps ? s.larg : '') + '"></div></div></div>' +
+    '<div id="m-lin" style="display:none"><svg id="d-svg" xmlns="http://www.w3.org/2000/svg"></svg>' +
       '<div class="linha"><div class="pad"><span></span><button data-d="0,1">↑</button><span></span><button data-d="-1,0">←</button><button id="d-desf" style="font-size:15px">↶</button><button data-d="1,0">→</button><span></span><button data-d="0,-1">↓</button><span></span></div>' +
       '<div class="med"><input id="d-med" inputmode="decimal" placeholder="Medida da linha (mm)"><button class="bt" id="d-add">＋ Linha <span id="d-seta">→</span></button>' +
       '<div class="g2"><button class="bt c" id="d-fechar">⟲ Fechar</button><button class="bt c" id="d-limpar">Limpar</button></div></div></div>' +
@@ -476,6 +486,8 @@ function editor(s) {
   [].forEach.call(document.querySelectorAll('[data-modo]'), function (b) { b.onclick = function () {
     [].forEach.call(document.querySelectorAll('[data-modo]'), function (x) { x.classList.toggle('on', x === b); });
     $('#m-ret').style.display = b.dataset.modo === 'ret' ? '' : 'none'; $('#m-foto').style.display = b.dataset.modo === 'foto' ? '' : 'none'; if (b.dataset.modo === 'foto') fDesenhar(); $('#m-lin').style.display = b.dataset.modo === 'lin' ? '' : 'none';
+    if ($('#m-cor')) $('#m-cor').style.display = b.dataset.modo === 'cor' ? '' : 'none';
+    if (b.dataset.modo === 'cor') { if (!D.fechado) { D.pts = C.ini; D.fechado = true; C.hist = []; } C.sel = -1; cForm(); cDesenhar(); }
     if (b.dataset.modo === 'lin') dDesenhar();
   }; });
   [].forEach.call(document.querySelectorAll('[data-d]'), function (b) { b.onclick = function () { D.dir = b.dataset.d.split(',').map(Number); dDesenhar(); $('#d-med').focus(); }; });
@@ -487,6 +499,140 @@ function editor(s) {
   $('#d-limpar').onclick = function () { D = { pts: [[0, 0]], dir: [1, 0], fechado: false }; dDesenhar(); };
   $('#e-salvar').onclick = function () { salvar(s); };
   dDesenhar();
+  if (aj) { cIniciar(); C.ini = D.pts; }
+}
+// ---------------------------------------------------------------- 02/12 CORTE RÁPIDO: toca no lado (ou canto) que cortou e digita a medida
+var C = { sel: -1, modo: 'fora', hist: [] };
+function cHtml(on) {
+  return '<div id="m-cor"' + (on ? '' : ' style="display:none"') + '><div class="info" id="c-info"></div><svg id="c-svg" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:280px;display:block;touch-action:manipulation"></svg>' +
+    '<div id="c-form"></div><button class="bt c" id="c-desf" style="margin-top:10px">↶ Desfazer corte</button></div>';
+}
+function cBB(ps) { var x = ps.map(function (p) { return p[0]; }), y = ps.map(function (p) { return p[1]; }); return [Math.min.apply(0, x), Math.min.apply(0, y), Math.max.apply(0, x), Math.max.apply(0, y)]; }
+function cOrto(ps) { return ps.every(function (a, i) { var b = ps[(i + 1) % ps.length]; return Math.abs(a[0] - b[0]) < 0.5 || Math.abs(a[1] - b[1]) < 0.5; }); }
+function cArea(ps) { var s = 0; ps.forEach(function (p, i) { var q = ps[(i + 1) % ps.length]; s += p[0] * q[1] - q[0] * p[1]; }); return s / 2; }
+// lados e cantos que dá para tocar (sentido anti-horário: dentro fica à esquerda). Com lado inclinado: só os 4 lados de fora
+function cAlvos(ps) {
+  var bb = cBB(ps), out = [], o = cOrto(ps);
+  var v = o ? ps : [[bb[0], bb[1]], [bb[2], bb[1]], [bb[2], bb[3]], [bb[0], bb[3]]], n = v.length;
+  if (cArea(v) < 0) v = v.slice().reverse();
+  var dir = function (a, b) { return Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? [b[0] > a[0] ? 1 : -1, 0] : [0, b[1] > a[1] ? 1 : -1]; };
+  v.forEach(function (a, i) {
+    var b = v[(i + 1) % n], d = dir(a, b), nn = [-d[1], d[0]];
+    var ext = d[0] ? Math.abs(a[1] - (nn[1] > 0 ? bb[1] : bb[3])) < 0.5 : Math.abs(a[0] - (nn[0] > 0 ? bb[0] : bb[2])) < 0.5;
+    out.push({ t: 'lado', a: a, b: b, n: nn, ext: ext });
+  });
+  if (o) v.forEach(function (p, i) {
+    var d0 = dir(v[(i - 1 + n) % n], p), d1 = dir(p, v[(i + 1) % n]);
+    if (d0[0] * d1[1] - d0[1] * d1[0] > 0) out.push({ t: 'canto', p: p, sx: d0[0] ? -d0[0] : d1[0], sy: d0[1] ? -d0[1] : d1[1] });
+  });
+  return out;
+}
+// retângulo que sai → [x0, y0, x1, y1]
+function cRet(al, x, y) {
+  var ps = D.pts, bb = cBB(ps);
+  if (al.t === 'canto') return [Math.min(al.p[0], al.p[0] + al.sx * x), Math.min(al.p[1], al.p[1] + al.sy * y), Math.max(al.p[0], al.p[0] + al.sx * x), Math.max(al.p[1], al.p[1] + al.sy * y)];
+  var h = al.n[1] !== 0, c = h ? al.a[1] : al.a[0], s = h ? al.n[1] : al.n[0], e = al.ext ? (h ? [bb[0], bb[2]] : [bb[1], bb[3]]) : (h ? [al.a[0], al.b[0]] : [al.a[1], al.b[1]]).sort(function (p, q) { return p - q; });
+  var f = [Math.min(c, c + s * x), Math.max(c, c + s * x)];
+  return h ? [e[0], f[0], e[1], f[1]] : [f[0], e[0], f[1], e[1]];
+}
+// contorno reto menos o retângulo: grade de células, fica o maior pedaço → { pts, partes }
+function cTirar(ps, R) {
+  var uq = function (a) { a.sort(function (p, q) { return p - q; }); return a.filter(function (v, i) { return !i || v - a[i - 1] > 0.05; }); };
+  var xs = uq(ps.map(function (p) { return p[0]; }).concat([R[0], R[2]])), ys = uq(ps.map(function (p) { return p[1]; }).concat([R[1], R[3]]));
+  var nx = xs.length - 1, ny = ys.length - 1, cel = [], i, j;
+  for (i = 0; i < nx; i++) { cel.push([]); for (j = 0; j < ny; j++) { var mx = (xs[i] + xs[i + 1]) / 2, my = (ys[j] + ys[j + 1]) / 2; cel[i].push(dentro(ps, mx, my) && !(mx > R[0] && mx < R[2] && my > R[1] && my < R[3]) ? -1 : 0); } }
+  var partes = 0, melhor = 0, area = 0;
+  for (i = 0; i < nx; i++) for (j = 0; j < ny; j++) if (cel[i][j] === -1) {
+    partes++; var ar = 0, pil = [[i, j]]; cel[i][j] = partes;
+    while (pil.length) { var c = pil.pop(); ar += (xs[c[0] + 1] - xs[c[0]]) * (ys[c[1] + 1] - ys[c[1]]); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var a = c[0] + d[0], b = c[1] + d[1]; if (cel[a] && cel[a][b] === -1) { cel[a][b] = partes; pil.push([a, b]); } }); }
+    if (ar > area) { area = ar; melhor = partes; }
+  }
+  if (!melhor) return null;
+  var eh = function (a, b) { return !!cel[a] && cel[a][b] === melhor; }, arestas = {}, nA = 0;
+  var add = function (a, b, c, d) { (arestas[a + ',' + b] = arestas[a + ',' + b] || []).push([c, d]); nA++; };
+  for (i = 0; i < nx; i++) for (j = 0; j < ny; j++) if (eh(i, j)) {
+    if (!eh(i, j - 1)) add(i, j, i + 1, j);
+    if (!eh(i + 1, j)) add(i + 1, j, i + 1, j + 1);
+    if (!eh(i, j + 1)) add(i + 1, j + 1, i, j + 1);
+    if (!eh(i - 1, j)) add(i, j + 1, i, j);
+  }
+  var k0 = null; Object.keys(arestas).forEach(function (k) { var p = k.split(',').map(Number); if (!k0 || p[1] < k0[1] || (p[1] === k0[1] && p[0] < k0[0])) k0 = p; });
+  var cam = [k0], at = k0, dr = [1, 0];
+  for (var g = 0; g <= nA; g++) {
+    var ops = arestas[at.join(',')], k = 0;
+    if (ops.length > 1) ops.forEach(function (q, m) { var d = [Math.sign(q[0] - at[0]), Math.sign(q[1] - at[1])]; if (dr[0] * d[1] - dr[1] * d[0] > 0) k = m; });
+    var px = ops.splice(k, 1)[0]; dr = [Math.sign(px[0] - at[0]), Math.sign(px[1] - at[1])]; at = px;
+    if (at[0] === k0[0] && at[1] === k0[1]) break; cam.push(at);
+  }
+  var pts = cam.map(function (p) { return [xs[p[0]], ys[p[1]]]; });
+  pts = pts.filter(function (p, m) { var a = pts[(m - 1 + pts.length) % pts.length], b = pts[(m + 1) % pts.length]; return Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 1e-6; });
+  return { pts: pts, partes: partes };
+}
+// peça com lado inclinado/curvo: corta reto pelo lado de fora
+function cReto(ps, al, x) {
+  var h = al.n[1] !== 0, e = h ? 1 : 0, s = al.n[e], lim = (h ? al.a[1] : al.a[0]) + s * x, out = [];
+  ps.forEach(function (a, i) {
+    var b = ps[(i + 1) % ps.length], da = (a[e] - lim) * s, db = (b[e] - lim) * s;
+    if (da >= 0) out.push(a);
+    if ((da > 0 && db < 0) || (da < 0 && db > 0)) { var t = da / (da - db); out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); }
+  });
+  return out.length > 2 ? { pts: out, partes: 1 } : null;
+}
+// corte digitado → { pts, partes } | { erro } | null (ainda sem medida)
+function cCalc() {
+  var al = cAlvos(D.pts)[C.sel]; if (!al) return null;
+  var bb = cBB(D.pts), x = num($('#c-x') && $('#c-x').value), y = num($('#c-y') && $('#c-y').value), dim = al.t === 'lado' && al.n[1] ? bb[3] - bb[1] : bb[2] - bb[0];
+  if (!(x > 0) || (al.t === 'canto' && !(y > 0))) return null;
+  if (al.t === 'lado' && al.ext && C.modo === 'sobrou') { if (x >= dim) return { erro: 'Já tem ' + mm(dim) + ' mm: digite menos.' }; x = dim - x; }
+  if (al.t === 'lado' ? x >= dim : (x >= bb[2] - bb[0] && y >= bb[3] - bb[1])) return { erro: 'O corte tira a peça inteira.' };
+  var R = cRet(al, x, y), r = cOrto(D.pts) ? cTirar(D.pts, R) : cReto(D.pts, al, x);
+  return r || { erro: 'O corte tira a peça inteira.' };
+}
+function cIniciar() { C = { sel: -1, modo: 'fora', hist: [] };
+  $('#c-desf').onclick = function () { if (!C.hist.length) return; D.pts = C.hist.pop(); C.sel = -1; cForm(); cDesenhar(); };
+  $('#c-svg').onclick = function (e) { var t = e.target.closest('[data-c]'); if (!t) return; C.sel = Number(t.dataset.c); cForm(); cDesenhar(); if ($('#c-x')) $('#c-x').focus(); };
+  cForm(); cDesenhar();
+}
+function cForm() {
+  var al = cAlvos(D.pts)[C.sel], f = $('#c-form'); $('#c-desf').style.display = C.hist.length ? '' : 'none';
+  $('#c-info').textContent = al ? (al.t === 'canto' ? 'Canto: medidas do pedaço que saiu.' : 'Lado marcado: quanto saiu ou quanto ficou?') : C.hist.length ? 'Cortou mais? Toque em outro lado. Senão, salve.' : 'Toque no lado que cortou (linha) ou no canto (bolinha) se tirou só um pedaço.';
+  if (!al) { f.innerHTML = ''; return; }
+  f.innerHTML = (al.t === 'canto' ? '<div class="g2"><div><label>Comprimento (mm)</label><input id="c-x" inputmode="decimal"></div><div><label>Largura (mm)</label><input id="c-y" inputmode="decimal"></div></div>'
+    : (al.ext ? '<div class="seg"><button data-cm="fora" class="' + (C.modo === 'fora' ? 'on' : '') + '">Tirei</button><button data-cm="sobrou" class="' + (C.modo === 'sobrou' ? 'on' : '') + '">Ficou com</button></div>' : '') +
+      '<label>Medida (mm)</label><input id="c-x" inputmode="decimal">') + '<button class="bt" id="c-ok" style="margin-top:10px">Cortar</button>';
+  [].forEach.call(f.querySelectorAll('[data-cm]'), function (b) { b.onclick = function () { C.modo = b.dataset.cm; [].forEach.call(f.querySelectorAll('[data-cm]'), function (z) { z.classList.toggle('on', z === b); }); cDesenhar(); }; });
+  [].forEach.call(f.querySelectorAll('input'), function (i) { i.oninput = cDesenhar; i.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); cOk(); } }; });
+  $('#c-ok').onclick = cOk;
+}
+function cOk() {
+  var r = cCalc(); if (!r) { aviso('Digite a medida do corte.', true); return; }
+  if (r.erro) { aviso(r.erro, true, 4000); return; }
+  var bb = cBB(r.pts); C.hist.push(D.pts); C.sel = -1;
+  D.pts = r.pts.map(function (p) { return [Math.round((p[0] - bb[0]) * 10) / 10, Math.round((p[1] - bb[1]) * 10) / 10]; }); D.fechado = true;
+  if (r.partes > 1) aviso('O corte separou a peça: ficou o maior pedaço. Cadastre o outro em Adicionar.', false, 6000);
+  cForm(); cDesenhar();
+}
+function cDesenhar() {
+  var sv = $('#c-svg'); if (!sv) return;
+  var ps = D.pts, bb = cBB(ps), W = sv.clientWidth || 340, H = 280, w = bb[2] - bb[0], h = bb[3] - bb[1], k = Math.max(w / (W - 90), h / (H - 80));
+  sv.setAttribute('viewBox', ((bb[0] + bb[2]) / 2 - W * k / 2) + ' ' + (-(bb[1] + bb[3]) / 2 - H * k / 2) + ' ' + W * k + ' ' + H * k);
+  var P = function (p) { return p[0] + ',' + (-p[1]); }, cam = function (q) { return 'M' + q.map(P).join('L') + 'Z'; }, r = cCalc(), al = cAlvos(ps), g = '';
+  var ok = r && r.pts;
+  g += '<path d="' + cam(ps) + '" fill="' + (ok ? '#fecaca' : '#bbf7d0') + '" stroke="' + (ok ? '#dc2626' : '#16a34a') + '" stroke-width="' + 2 * k + '"/>';
+  if (ok) g += '<path d="' + cam(r.pts) + '" fill="#bbf7d0" stroke="#16a34a" stroke-width="' + 2.5 * k + '"/>';
+  al.forEach(function (a, i) {
+    if (a.t !== 'lado') return;
+    var s = C.sel === i, L = Math.hypot(a.b[0] - a.a[0], a.b[1] - a.a[1]), mx = (a.a[0] + a.b[0]) / 2 - a.n[0] * 16 * k, my = (a.a[1] + a.b[1]) / 2 - a.n[1] * 16 * k;
+    if (s) g += '<path d="M' + P(a.a) + 'L' + P(a.b) + '" stroke="#7c3aed" stroke-width="' + 6 * k + '" stroke-linecap="round"/>';
+    if (L > 34 * k || s) g += '<text x="' + mx + '" y="' + (-my) + '" font-size="' + 13 * k + '" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="' + (s ? '#7c3aed' : '#166534') + '"' + (a.n[0] ? ' transform="rotate(-90 ' + mx + ' ' + (-my) + ')"' : '') + '>' + mm(L) + '</text>';
+    g += '<path data-c="' + i + '" d="M' + P(a.a) + 'L' + P(a.b) + '" stroke="#000" stroke-opacity="0" stroke-width="' + 40 * k + '" style="cursor:pointer"/>';
+  });
+  al.forEach(function (a, i) {
+    if (a.t !== 'canto') return;
+    g += '<circle cx="' + a.p[0] + '" cy="' + (-a.p[1]) + '" r="' + 6 * k + '" fill="' + (C.sel === i ? '#7c3aed' : '#fff') + '" stroke="#166534" stroke-width="' + 2 * k + '"/>' +
+      '<circle data-c="' + i + '" cx="' + a.p[0] + '" cy="' + (-a.p[1]) + '" r="' + Math.min(20 * k, Math.max(10 * k, Math.min(w, h) * 0.3)) + '" fill="#000" fill-opacity="0" style="cursor:pointer"/>';
+  });
+  sv.innerHTML = g; dDesenhar();
 }
 // ---------------------------------------------------------------- desenhar pela FOTO: toca/arrasta nos cantos (ajusta no esquadro sozinho)
 // e depois digita a medida real de cada linha → vira o mesmo desenho do modo Linhas (D), que salva igual
@@ -678,6 +824,8 @@ function dDesenhar() {
     (D.pts.length - 1) + ' linha(s). Escolha a seta, digite a medida e ＋ Linha. Volte ao ponto verde para fechar.';
 }
 function dentro(ps, x, y) { var n = false; for (var i = 0, j = ps.length - 1; i < ps.length; j = i++) { var a = ps[i], b = ps[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) n = !n; } return n; }
+// célula toda dentro (centro e cantos: lado inclinado não passa)
+function dCel(ps, x0, x1, y0, y1) { var ex = (x1 - x0) * 0.02, ey = (y1 - y0) * 0.02; return dentro(ps, (x0 + x1) / 2, (y0 + y1) / 2) && dentro(ps, x0 + ex, y0 + ey) && dentro(ps, x1 - ex, y0 + ey) && dentro(ps, x0 + ex, y1 - ey) && dentro(ps, x1 - ex, y1 - ey); }
 // formato fechado → maior retângulo dentro (útil) + forma relativa ao útil (mesma conta do SketchUp)
 function dForma() {
   if (!D.fechado || D.pts.length < 3) return null;
@@ -688,7 +836,7 @@ function dForma() {
   for (var a = 0; a < xs.length - 1; a++) for (var b = a + 1; b < xs.length; b++) for (var c = 0; c < ys.length - 1; c++) for (var d = c + 1; d < ys.length; d++) {
     var w = xs[b] - xs[a], h = ys[d] - ys[c]; if (best && w * h <= best[2] * best[3]) continue;
     var ok = true;
-    for (var i = a; i < b && ok; i++) for (var j = c; j < d && ok; j++) if (!dentro(ps, (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2)) ok = false;
+    for (var i = a; i < b && ok; i++) for (var j = c; j < d && ok; j++) if (!dCel(ps, xs[i], xs[i + 1], ys[j], ys[j + 1])) ok = false;
     if (ok) best = [xs[a], ys[c], w, h];
   }
   if (!best) return null;
@@ -698,7 +846,9 @@ function dForma() {
 }
 function salvar(s) {
   if ($('#m-foto') && $('#m-foto').style.display !== 'none') { aviso('Termine a foto: preencha as medidas e toque em "Usar estas medidas".', true, 4500); return; }
-  var lin = $('#m-lin').style.display !== 'none', c, l, forma = '';
+  var cor = !!$('#m-cor') && $('#m-cor').style.display !== 'none', lin = cor || $('#m-lin').style.display !== 'none', c, l, forma = '';
+  if (cor && cCalc()) { aviso('Toque em "Cortar" para confirmar o corte (ou apague a medida).', true, 4000); return; }
+  if (cor && !C.hist.length) { aviso('Toque no lado que cortou e digite a medida.', true, 4000); return; }
   if (lin) {
     var f = dForma(); if (!f) { aviso('Desenhe e feche o formato (volte ao ponto verde ou ⟲ Fechar).', true, 4000); return; }
     c = f.util[2]; l = f.util[3]; forma = f.forma ? JSON.stringify(f.forma) : '';
