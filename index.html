@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-title" content="Studio Mob">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" sizes="32x32" href="icon-32.png"><link rel="icon" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-apple-180.png">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <style>
@@ -16,7 +16,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font:15px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--tx);background:var(--fd);padding-bottom:env(safe-area-inset-bottom)}
 header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--nv1),var(--nv2));color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 10px #0003}
-.sm{width:32px;height:32px;flex:none;border-radius:9px;background:var(--az);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -3px 0 #0002}
+.sm{width:32px;height:32px;flex:none;display:block;border-radius:8px;box-shadow:0 0 0 1px #ffffff2e}
+.logo-g{width:84px;height:84px;display:block;margin:0 auto 12px}
 header h1{font-size:16px;font-weight:700;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header button{background:var(--az);color:#fff;border:0;border-radius:9px;padding:9px 13px;font:600 14px "Segoe UI",system-ui,sans-serif;box-shadow:0 4px 12px #3d8bdb55}
 header #voltar{background:#ffffff1f;box-shadow:none;font-size:18px;padding:5px 12px;line-height:1.2}
@@ -147,9 +148,9 @@ body.larga main{max-width:960px}.abas em{font-style:normal;background:var(--vm);
 .etq{background:#fff;border:1px solid var(--bd);margin:0 auto 10px;max-width:400px}.etq svg{display:block;width:100%}
 @media print{@page{size:100mm 50mm;margin:0}header,#nav,#msg,#inst,#novo,.np{display:none!important}body,body.sn{padding:0;background:#fff}main{padding:0;max-width:none;margin:0}.etq{border:0;margin:0;max-width:none;width:100mm;height:50mm;overflow:hidden;break-after:page}.etq:last-child{break-after:auto}.etq svg{width:100mm;height:50mm}}
 </style></head><body>
-<header><button id="voltar" style="display:none" aria-label="Voltar">‹</button><span class="sm">SM</span><h1 id="titulo">Estoque</h1></header>
+<header><button id="voltar" style="display:none" aria-label="Voltar">‹</button><img class="sm" src="icon-192.png" alt="Studio Mob"><h1 id="titulo">Estoque</h1></header>
 <div id="inst" style="display:none;background:#e8f0fe;padding:9px 14px;font-size:14px;justify-content:center;gap:14px"><span>Este celular ainda não tem o app.</span><a id="instb" style="color:var(--az);font-weight:700;cursor:pointer">Instalar</a></div>
-<main id="app"><div class="vazio">Carregando…</div></main>
+<main id="app"><div class="vazio"><img class="logo-g" src="icon-192.png" alt="">Carregando…</div></main>
 <button id="novo" style="display:none" aria-label="Adicionar sobra"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="msg"></div>
 <nav id="nav"><button data-ir="estoque"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>Estoque</button><button data-ir="clientes"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.5 3.5 0 010 6.5M18 14.5c2 .8 3 2.700 3 5.500"/></svg>Clientes</button><button data-ir="central" id="nav-cen" style="display:none;position:relative"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Central<b id="nav-n" style="display:none;position:absolute;top:4px;left:calc(50% + 8px);background:var(--vm);color:#fff;border-radius:99px;min-width:18px;padding:0 5px;font-size:11px"></b></button><button data-ir="mais"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mais</button></nav>
@@ -225,7 +226,7 @@ function esquecer() { // apaga sessão e dados guardados no aparelho
 function login() {
   clearTimeout(S.poll); if (window.PU && puGuardado()) puDesligar(); esquecer(); S.tela = 'espera';
   cab('Studio Mob', false, false);
-  $('#app').innerHTML = '<div class="box" style="text-align:center;padding:30px 16px"><div style="font-size:40px">🔐</div><div class="big" style="font-size:19px;margin:6px 0">Entre com sua conta Google</div><div class="info" style="font-size:14px;margin-bottom:18px">Na 1ª vez, o administrador aprova seu acesso.</div><div id="gbt" style="display:flex;justify-content:center;min-height:44px">Carregando…</div></div>';
+  $('#app').innerHTML = '<div class="box" style="text-align:center;padding:30px 16px"><img class="logo-g" src="icon-192.png" alt="Studio Mob"><div class="big" style="font-size:19px;margin:6px 0">Entre com sua conta Google</div><div class="info" style="font-size:14px;margin-bottom:18px">Na 1ª vez, o administrador aprova seu acesso.</div><div id="gbt" style="display:flex;justify-content:center;min-height:44px">Carregando…</div></div>';
   var pronto = function () {
     if (!$('#gbt')) return;
     $('#gbt').textContent = '';
@@ -257,7 +258,7 @@ function aguardar(estado) {
   clearTimeout(S.poll); S.tela = 'espera';
   cab('Acesso', false, false);
   var neg = estado === 'bloqueado';
-  $('#app').innerHTML = '<div class="box" style="text-align:center;padding:26px 16px"><div style="font-size:40px">' + (neg ? '⛔' : '⏳') + '</div><div class="big" style="font-size:19px;margin-top:6px">' + (neg ? 'Acesso negado' : 'Aguardando aprovação') + '</div>' +
+  $('#app').innerHTML = '<div class="box" style="text-align:center;padding:26px 16px"><img class="logo-g" src="icon-192.png" alt="Studio Mob"><div class="big" style="font-size:19px;margin-top:6px">' + (neg ? 'Acesso negado' : 'Aguardando aprovação') + '</div>' +
     '<div class="info" style="font-size:14px;margin-top:8px">' + (neg ? 'O administrador não liberou sua conta.' : 'Seu pedido foi enviado ao administrador. Assim que ele aprovar, o estoque abre aqui.') + '</div><div class="info">Nome: <b>' + esc(S.nome) + '</b></div></div>' +
     (!neg && !puLigado() ? '<button class="bt o" id="w-pu" style="margin-bottom:10px">Avisar quando liberar</button>' : '') + '<button class="bt" id="w-ok">Verificar de novo</button><button class="bt" id="w-tr" style="background:#fff;color:var(--cz);border:1px solid var(--bd);margin-top:10px">Usar outra conta</button>';
   if ($('#w-pu')) $('#w-pu').onclick = function () { puLigar(function () { var b = $('#w-pu'); if (b) b.remove(); }); };
@@ -1243,4 +1244,4 @@ function abrir3d(url) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-</script><script src="central.js"></script><script src="push.js"></script><script src="dossie.js"></script><script src="planta.js"></script><script src="pontos.js"></script></body></html>
+</script><script src="central.js"></script><script src="push.js"></script><script src="dossie.js"></script><script src="planta.js"></script><script src="pontos.js"></script><script src="mao.js"></script></body></html>

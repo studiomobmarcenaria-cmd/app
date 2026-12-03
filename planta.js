@@ -15,8 +15,8 @@ function plN(x, campo, m) { // valor que vale: na fina, o fino; sem ele, o inici
 function plParedes(k, m) {
   var p = plAmb(k).par || {};
   return dsVivos(p).filter(function (i) { var w = p[i]; return m === 'f' ? !w.foff : !w.fonly; }).sort(function (a, b) { return (p[a].ord || 0) - (p[b].ord || 0); }).map(function (i, n) {
-    var w = p[i], md = plMed(w, m), L = md != null ? md : m === 'f' && plTem(w.ini) ? Number(w.ini) : plTem(w.est) ? Number(w.est) : 1000;
-    return { id: i, w: w, L: L, med: md != null, dir: Number(m === 'f' && plTem(w.fdir) ? w.fdir : w.dir) || 0, ang: m === 'f' ? (plTem(w.fang) ? Number(w.fang) : plTem(w.ang) ? Number(w.ang) : null) : plTem(w.ang) ? Number(w.ang) : null, nome: plLetra(n) };
+    var w = p[i], md = plMed(w, m), L = PL.rasc && PL.rasc[i] != null ? PL.rasc[i] : md != null ? md : m === 'f' && plTem(w.ini) ? Number(w.ini) : plTem(w.est) ? Number(w.est) : 1000;
+    return { id: i, w: w, L: L, mv: PL.rasc && md != null ? md : null, med: md != null, dir: Number(m === 'f' && plTem(w.fdir) ? w.fdir : w.dir) || 0, ang: m === 'f' ? (plTem(w.fang) ? Number(w.fang) : plTem(w.ang) ? Number(w.ang) : null) : plTem(w.ang) ? Number(w.ang) : null, nome: plLetra(n) };
   });
 }
 function plLetra(n) { return (n > 25 ? String.fromCharCode(64 + Math.floor(n / 26)) : '') + String.fromCharCode(65 + n % 26); }
@@ -60,9 +60,18 @@ function plGeo(k, m) {
 function plDentro(w, g) { var s = g.hor ? 1 : -1; return [Math.sin(w.d) * s, -Math.cos(w.d) * s]; } // normal para dentro
 function plAbs(k, wid, m) { var a = plAmb(k).ab || {}; return dsVivos(a).filter(function (i) { return a[i].w === wid && (m === 'f' ? !a[i].foff : !a[i].fonly); }).map(function (i) { return { id: i, o: a[i] }; }); }
 // posição da abertura ao longo da parede [início, largura]
-function plPos(o, w, m) { var l = plN(o, 'larg', m); if (l == null) l = 800; var d = plN(o, 'dist', m); if (d == null) d = Math.max(0, (w.L - l) / 2); return [(m === 'f' && o.fref && plTem(o.fdist) ? o.fref : o.ref) === 'f' ? w.L - d - l : d, l]; }
+function plPos(o, w, m) { var l = plN(o, 'larg', m); if (l == null) l = 800; var d = plN(o, 'dist', m); if (d == null) { var at = PL.arr && PL.arr.o === o ? PL.arr.t : o.t; return [plTem(at) ? Math.max(0, Math.min(w.L - l, Number(at))) : Math.max(0, (w.L - l) / 2), l]; } return [(m === 'f' && o.fref && plTem(o.fdist) ? o.fref : o.ref) === 'f' ? w.L - d - l : d, l]; }
 function plAbRef(o, m) { return (m === 'f' && o.fref) || o.ref || 's'; }
-function plAbRefPoe(id, r) { var o = plAmb(PL.k).ab[id], f = PL.modo === 'f'; if (plAbRef(o, PL.modo) !== r) plSet(['ab', id, f && !o.fonly ? 'fref' : 'ref'], r); PL.campo = Math.max(0, plCampos().findIndex(function (c) { return c[0] === 'Distância'; })); PL.txt = ''; plDes(); }
+// troca o lado da medida: a porta não sai do lugar (a distância é recalculada; sem largura medida, fica para medir)
+function plAbRefPoe(id, r) {
+  var o = plAmb(PL.k).ab[id], f = PL.modo === 'f', m = PL.modo, w = plPar(PL.geo, o.w), C = f && !o.fonly ? 'fref' : 'ref', D = f ? 'fdist' : 'dist';
+  if (w && plAbRef(o, m) !== r) {
+    var p = plPos(o, w, m), tinha = plTem(o[D]), v = plN(o, 'larg', m) != null && w.med ? Math.round((r === 'f' ? w.L - p[0] - p[1] : p[0]) * 10) / 10 : null;
+    if (tinha) { if (v == null && plDono(o)) plSet(['ab', id, 't'], Math.round(p[0])); plSet(['ab', id, D], v); }
+    plSet(['ab', id, C], r);
+  }
+  PL.campo = Math.max(0, plCampos().findIndex(function (c) { return c[1] && c[1][2] === D; })); PL.txt = ''; plDes();
+}
 function plPd(k, m) { var p = plAmb(k).pd || {}; return dsVivos(p).filter(function (i) { return m === 'f' ? !p[i].foff : !p[i].fonly; }).map(function (i) { var v = m === 'f' && plTem(p[i].fina) ? Number(p[i].fina) : plTem(p[i].ini) ? Number(p[i].ini) : null; return { id: i, o: p[i], v: v, med: m === 'f' ? plTem(p[i].fina) : plTem(p[i].ini) }; }); }
 function plAlt(k, m, x, y) { // altura em (x,y): média pelas distâncias
   var l = plPd(k, m).filter(function (p) { return p.v > 0; }), s = 0, t = 0; if (!l.length) return 2600;
@@ -77,7 +86,10 @@ function plAvisoPar(w, m) {
 // ---------------------------------------------------------------- colunas, vigas e recuos (ob/<id>)
 // coluna: centro x,y alinhada à parede w · viga: no teto, paralela à parede w · recuo: buraco na parede w, centro em t
 // r1/r2 = paredes de referência tocadas; d1/d2 = distância da linha até a face mais próxima (medida manda na posição)
-var PLO = { coluna: 'Coluna', viga: 'Viga', recuo: 'Recuo' };
+// rebaixo: degrau do teto (desce alt). De parede a parede = igual viga; solto = retângulo (larg para dentro × prof ao longo)
+var PLO = { coluna: 'Coluna', viga: 'Viga', recuo: 'Recuo', rebaixo: 'Rebaixe do teto' };
+function plVg(o) { return o.tipo === 'viga' || o.tipo === 'rebaixo' && !o.solto; }
+function plNT(o) { return o.tipo === 'coluna' || o.tipo === 'rebaixo' && o.solto ? 2 : 1; } // quantas distâncias travam a posição
 function plPar(g, id) { return g.ws.filter(function (w) { return w.id === id; })[0]; }
 function plRef(o, n, m) { return m === 'f' && o['fr' + n] ? o['fr' + n] : o['r' + n] || ''; }
 function plDist(o, n, m) { if (m === 'f') { if (plTem(o['fd' + n])) return Number(o['fd' + n]); if (o['fr' + n]) return null; } return plTem(o['d' + n]) ? Number(o['d' + n]) : null; }
@@ -87,9 +99,9 @@ function plObs(k, m, g) {
 }
 function plOb(i, o, m, g) {
   var w = plPar(g, o.w) || g.ws[0], arr = PL.arr && PL.arr.id === i ? PL.arr : o; if (!w) return null;
-  var V = function (c, d) { var v = plN(o, c, m); return v == null ? d : v; }, u = [Math.cos(w.d), Math.sin(w.d)], n = plDentro(w, g), r = { id: i, o: o, w: w, u: u, n: n, tipo: o.tipo };
-  r.larg = V('larg', o.tipo === 'viga' ? 200 : o.tipo === 'recuo' ? 600 : 300); r.prof = V('prof', o.tipo === 'recuo' ? 100 : 300); r.alt = V('alt', o.tipo === 'viga' ? 300 : o.tipo === 'recuo' ? 600 : null); r.base = V('base', 0);
-  var hu = o.tipo === 'viga' ? 0 : r.larg / 2, hn = o.tipo === 'viga' ? r.larg / 2 : r.prof / 2; // meia medida ao longo / para dentro
+  var V = function (c, d) { var v = plN(o, c, m); return v == null ? d : v; }, u = [Math.cos(w.d), Math.sin(w.d)], n = plDentro(w, g), rb = o.tipo === 'rebaixo', vg = plVg(o), r = { id: i, o: o, w: w, u: u, n: n, tipo: o.tipo, viga: vg };
+  r.larg = V('larg', o.tipo === 'viga' ? 200 : o.tipo === 'recuo' || rb ? 600 : 300); r.prof = V('prof', o.tipo === 'recuo' ? 100 : rb ? 1500 : 300); r.alt = V('alt', o.tipo === 'viga' ? 300 : rb ? 150 : o.tipo === 'recuo' ? 600 : null); r.base = V('base', 0);
+  var hu = vg ? 0 : rb ? r.prof / 2 : r.larg / 2, hn = vg || rb ? r.larg / 2 : r.prof / 2; // meia medida ao longo / para dentro
   var eqs = [1, 2].map(function (q) { var R = plPar(g, plRef(o, q, m)), d = plDist(o, q, m); if (!R || d == null) return null; var nr = plDentro(R, g); return { n: nr, b: d + nr[0] * R.a[0] + nr[1] * R.a[1] + Math.abs(nr[0] * u[0] + nr[1] * u[1]) * hu + Math.abs(nr[0] * n[0] + nr[1] * n[1]) * (o.tipo === 'recuo' ? 0 : hn) }; }).filter(Boolean);
   r.travas = eqs.length;
   if (o.tipo === 'recuo') {
@@ -100,7 +112,7 @@ function plOb(i, o, m, g) {
     if (Math.abs(det) > 0.15) p = [(a.b * b.n[1] - b.b * a.n[1]) / det, (a.n[0] * b.b - b.n[0] * a.b) / det];
     else if (a) { var f = a.b - a.n[0] * p[0] - a.n[1] * p[1]; p = [p[0] + a.n[0] * f, p[1] + a.n[1] * f]; }
     r.c = p;
-    if (o.tipo === 'viga') { // vai de parede a parede, passando pelo centro
+    if (vg) { // vai de parede a parede, passando pelo centro
       var ts = []; g.ws.forEach(function (x) { var e = [Math.cos(x.d), Math.sin(x.d)], D = u[0] * e[1] - u[1] * e[0]; if (Math.abs(D) < 1e-6) return; var dx = x.a[0] - p[0], dy = x.a[1] - p[1], tt = (dx * e[1] - dy * e[0]) / D, s = (dx * u[1] - dy * u[0]) / D; if (s >= -1 && s <= x.L + 1) ts.push(tt); });
       var ng = ts.filter(function (x) { return x <= 0; }), po = ts.filter(function (x) { return x > 0; }); r.t0 = ng.length ? Math.max.apply(0, ng) : -1000; r.t1 = po.length ? Math.min.apply(0, po) : 1000;
       r.pol = plRet(p, u, n, r.t0, r.t1, -hn, hn);
@@ -110,7 +122,7 @@ function plOb(i, o, m, g) {
 }
 function plRet(c, u, n, a0, a1, b0, b1) { return [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(function (q) { return [c[0] + u[0] * q[0] + n[0] * q[1], c[1] + u[1] * q[0] + n[1] * q[1]]; }); }
 // distância desenhada hoje entre a linha de referência e o elemento
-function plDistReal(r, R, g) { var n = plDentro(R, g), l = (r.tipo === 'recuo' ? r.pol.slice(0, 2) : r.tipo === 'viga' ? [[r.c[0] - r.n[0] * r.larg / 2, r.c[1] - r.n[1] * r.larg / 2], [r.c[0] + r.n[0] * r.larg / 2, r.c[1] + r.n[1] * r.larg / 2]] : r.pol).map(function (p) { return n[0] * (p[0] - R.a[0]) + n[1] * (p[1] - R.a[1]); }), mi = Math.min.apply(0, l); return { d: mi, p: (r.tipo === 'recuo' ? r.pol : r.tipo === 'viga' ? [[r.c[0] - r.n[0] * r.larg / 2, r.c[1] - r.n[1] * r.larg / 2], [r.c[0] + r.n[0] * r.larg / 2, r.c[1] + r.n[1] * r.larg / 2]] : r.pol)[l.indexOf(mi)] }; }
+function plDistReal(r, R, g) { var n = plDentro(R, g), l = (r.tipo === 'recuo' ? r.pol.slice(0, 2) : r.viga ? [[r.c[0] - r.n[0] * r.larg / 2, r.c[1] - r.n[1] * r.larg / 2], [r.c[0] + r.n[0] * r.larg / 2, r.c[1] + r.n[1] * r.larg / 2]] : r.pol).map(function (p) { return n[0] * (p[0] - R.a[0]) + n[1] * (p[1] - R.a[1]); }), mi = Math.min.apply(0, l); return { d: mi, p: (r.tipo === 'recuo' ? r.pol : r.viga ? [[r.c[0] - r.n[0] * r.larg / 2, r.c[1] - r.n[1] * r.larg / 2], [r.c[0] + r.n[0] * r.larg / 2, r.c[1] + r.n[1] * r.larg / 2]] : r.pol)[l.indexOf(mi)] }; }
 function plObNovo(tipo, x, y, wid, z) {
   var g = PL.geo, f = PL.modo === 'f', best = null, id = dsId('o'); PL.novoOb = '';
   g.ws.forEach(function (w) { var t = (x - w.a[0]) * Math.cos(w.d) + (y - w.a[1]) * Math.sin(w.d), tt = Math.max(0, Math.min(w.L, t)), d = Math.hypot(w.a[0] + Math.cos(w.d) * tt - x, w.a[1] + Math.sin(w.d) * tt - y); if (w.id === wid) d = -1; if (!best || d < best.d) best = { d: d, w: w, t: tt }; });
@@ -119,7 +131,7 @@ function plObNovo(tipo, x, y, wid, z) {
   if (tipo === 'recuo') { plSet(['ob', id, 't'], Math.round(best.t)); var i = g.ws.indexOf(best.w); plSet(['ob', id, 'r1'], (g.hor ? g.ws[(i + g.ws.length - 1) % g.ws.length] : g.ws[(i + 1) % g.ws.length]).id); }
   else {
     plSet(['ob', id, 'x'], Math.round(x)); plSet(['ob', id, 'y'], Math.round(y)); plSet(['ob', id, 'r1'], best.w.id);
-    if (tipo === 'coluna' && best.d < 250) plSet(['ob', id, f ? 'fd1' : 'd1'], 0); // solta perto da parede = encostada
+    if (tipo === 'coluna' && best.d < 250 || tipo === 'rebaixo' && best.d < 600) plSet(['ob', id, f ? 'fd1' : 'd1'], 0); // solta perto da parede = encostada
   }
   PL.sel = ['ob', id]; PL.campo = 0; PL.txt = ''; plDes();
 }
@@ -127,8 +139,8 @@ function plObNovo(tipo, x, y, wid, z) {
 function plRefToca(wid) {
   var q = PL.refN, id = PL.sel[1], o = plAmb(PL.k).ob[id], f = PL.modo === 'f', r = plOb(id, o, PL.modo, PL.geo), R = plPar(PL.geo, wid), n = plDentro(R, PL.geo), ou = plRef(o, 3 - q, PL.modo), nr = ou && plPar(PL.geo, ou);
   if (r.tipo === 'recuo' && Math.abs(n[0] * r.u[0] + n[1] * r.u[1]) < 0.2) { aviso('Toque numa parede ao lado (não paralela ao recuo).', true, 4000); return; }
-  if (r.tipo === 'viga' && Math.abs(n[0] * r.u[0] + n[1] * r.u[1]) > 0.5) { aviso('Toque numa parede paralela à viga.', true, 4000); return; }
-  if (r.tipo === 'coluna' && nr) { var n2 = plDentro(nr, PL.geo); if (Math.abs(n[0] * n2[1] - n[1] * n2[0]) < 0.15) { aviso('Toque numa parede na outra direção.', true, 4000); return; } }
+  if (r.viga && Math.abs(n[0] * r.u[0] + n[1] * r.u[1]) > 0.5) { aviso('Toque numa parede paralela.', true, 4000); return; }
+  if (plNT(o) === 2 && nr) { var n2 = plDentro(nr, PL.geo); if (Math.abs(n[0] * n2[1] - n[1] * n2[0]) < 0.15) { aviso('Toque numa parede na outra direção.', true, 4000); return; } }
   if (f && !o.fonly) plSet(['ob', id, 'fr' + q], wid); else { plSet(['ob', id, 'r' + q], wid); if (plTem(o['d' + q])) plSet(['ob', id, 'd' + q], null); }
   if (f && plTem(o['fd' + q])) plSet(['ob', id, 'fd' + q], null);
   PL.refN = 0; PL.campo = Math.max(0, plCampos().findIndex(function (c) { return c[1] && c[1][2] === (f ? 'fd' : 'd') + q; })); PL.txt = ''; plDes();
@@ -141,7 +153,7 @@ function plAbre(k) {
   PL = { k: k, modo: S.adm && !plParedes(k, 'f').some(function (w) { return dsFina(w.w) != null; }) ? 'i' : 'f', sel: null, campo: 0, txt: '', dir: 0, pinta: '', geo: null, d3: null };
   S.tela = 'dosp'; plTela();
 }
-function plSair() { document.body.classList.remove('pl'); pl3dFecha(); S.tela = 'dosa'; dsAmb(); }
+function plSair() { plAtualiza(true); PL.mao = null; document.body.classList.remove('pl'); pl3dFecha(); S.tela = 'dosa'; dsAmb(); }
 function plSet(p, v) { plMarca(p, v); dsSet(['amb', PL.k].concat(p), v); }
 // desfazer / refazer: cada ação (toque, medida, arrasto) é um passo; só os passos feitos aqui, nesta abertura da planta
 function plLe(p) { var o = plAmb(PL.k), i; for (i = 0; i < p.length; i++) { if (o == null) return null; o = o[p[i]]; } return o === undefined ? null : o; }
@@ -177,11 +189,11 @@ function plCampos() {
   }
   if (s && s[0] === 'ab') {
     var o = (a.ab || {})[s[1]]; if (!o) return [];
-    var l2 = [['Largura', 'larg'], ['Altura', 'alt']].concat(o.tipo === 'janela' ? [['Peitoril', 'peit']] : [], [['Distância', 'dist']]);
+    var l2 = [['Largura', 'larg'], ['Altura', 'alt']].concat(o.tipo === 'janela' ? [['Peitoril', 'peit']] : [], [[plAbLado(o), 'dist']]);
     return l2.map(function (x) { return [x[0], ['ab', s[1], F(x[1])], o[F(x[1])]]; });
   }
   if (s && s[0] === 'ob') {
-    var b = (a.ob || {})[s[1]]; if (!b) return []; var nm = function (q) { var R = plPar(g, plRef(b, q, PL.modo)); return 'Da parede ' + (R ? R.nome : '?'); };
+    var b = (a.ob || {})[s[1]]; if (!b) return []; var nm = function (q) { var R = plPar(g, plRef(b, q, PL.modo)); return 'Da parede ' + (R ? R.nome : '?'); }; if (b.tipo === 'rebaixo') return [['Largura', 'larg'], ['Degrau (desce)', 'alt']].concat(b.solto ? [['Comprimento', 'prof']] : [], plRef(b, 1, PL.modo) ? [[nm(1), 'd1']] : [], b.solto && plRef(b, 2, PL.modo) ? [[nm(2), 'd2']] : []).map(function (x) { return [x[0], ['ob', s[1], F(x[1])], b[F(x[1])]]; });
     var lb = [['Largura', 'larg']].concat(b.tipo === 'viga' ? [['Altura da viga', 'alt']] : [['Profund.', 'prof']], b.tipo === 'recuo' ? [['Altura', 'alt'], ['Do piso', 'base']] : [], plRef(b, 1, PL.modo) ? [[nm(1), 'd1']] : [], b.tipo === 'coluna' && plRef(b, 2, PL.modo) ? [[nm(2), 'd2']] : [], b.tipo === 'coluna' ? [['Altura (vazio = teto)', 'alt']] : []);
     return lb.map(function (x) { return [x[0], ['ob', s[1], F(x[1])], b[F(x[1])]]; });
   }
@@ -194,7 +206,7 @@ function plCampos() {
 function plTela() {
   document.body.classList.add('pl'); cab(plAmb(PL.k).nome || 'Planta', true, false);
   $('#app').innerHTML = '<div class="pl-x"><div class="pl-t"><div class="seg"><button data-pm="i">Inicial</button><button data-pm="f">Fina</button></div>' + PLVB + '<button class="pl-b" id="pl-3d">3D</button></div><div class="pl-c" id="pl-c"></div><div class="pl-p" id="pl-p"></div></div>';
-  [].forEach.call(document.querySelectorAll('[data-pm]'), function (b) { b.onclick = function () { PL.novoOb = ''; PL.refN = 0; PL.novoPin = PL.novoPd = false; PL.novoPt = ''; PL.modo = b.dataset.pm; PL.sel = null; PL.txt = ''; PL.campo = 0; PL.pinta = ''; PL.dir = plProxDir(); plDes(); }; });
+  [].forEach.call(document.querySelectorAll('[data-pm]'), function (b) { b.onclick = function () { PL.novoOb = ''; PL.refN = 0; PL.novoPin = PL.novoPd = false; PL.novoPt = ''; plAtualiza(true); PL.mao = null; PL.modo = b.dataset.pm; PL.sel = null; PL.txt = ''; PL.campo = 0; PL.pinta = ''; PL.dir = plProxDir(); plDes(); }; });
   $('#pl-3d').onclick = pl3d;
   document.querySelector('.pl-x').style.top = document.querySelector('header').offsetHeight + 'px';
   PL.dir = plProxDir(); plDes(); plToques();
@@ -229,20 +241,22 @@ function plSvg(g, W, H) {
       if (x.o.tipo === 'porta') { var e = [a[0] + n[0] * p[1], a[1] + n[1] * p[1]]; h += '<path d="M' + q(a) + ' L' + q(e) + ' A' + p[1] * v.k + ' ' + p[1] * v.k + ' 0 0 ' + (g.hor ? 0 : 1) + ' ' + q(b) + '" fill="none" stroke="' + cc + '" stroke-width="1.500"/>'; }
     });
     var mx = X((w.a[0] + w.b[0]) / 2) - n[0] * 17, my = Y((w.a[1] + w.b[1]) / 2) + n[1] * 17, an = -w.d * 180 / Math.PI; an = plNorm(an); if (an > 90 || an <= -90) an += 180;
-    h += '<text x="' + mx + '" y="' + my + '" transform="rotate(' + an + ' ' + mx + ' ' + my + ')" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="' + (av ? '#d97706' : cor) + '">' + (w.med ? '' : f && plTem(w.w.ini) ? 'medir ' : '≈') + mm(Math.round(w.L)) + (av ? ' ⚠' : '') + '</text>';
+    h += '<text x="' + mx + '" y="' + my + '" transform="rotate(' + an + ' ' + mx + ' ' + my + ')" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="' + (av ? '#d97706' : cor) + '">' + (w.med ? '' : f && plTem(w.w.ini) ? 'medir ' : '≈') + mm(Math.round(w.mv != null ? w.mv : w.L)) + (av ? ' ⚠' : '') + '</text>';
     var la = of([(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], 24); h += '<text x="' + X(la[0]) + '" y="' + Y(la[1]) + '" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#8c959f">' + w.nome + '</text>';
     if (w.ai != null && (w.ang != null || Math.abs(w.ai - 90) > 0.3 && Math.abs(w.ai - 270) > 0.3)) { var nx = g.ws[g.ws.indexOf(w) + 1] || g.ws[0], n2 = plDentro(nx, g), ca = [w.b[0] + (n[0] + n2[0]) * 15 / v.k, w.b[1] + (n[1] + n2[1]) * 15 / v.k]; h += '<text x="' + X(ca[0]) + '" y="' + Y(ca[1]) + '" text-anchor="middle" dominant-baseline="central" font-size="10" fill="' + (w.ang != null ? '#7c3aed' : '#8c959f') + '">' + mm(w.ai) + '°</text>'; }
   });
   plObs(PL.k, m, g).forEach(function (r) {
     var on = PL.sel && PL.sel[1] === r.id, pt = r.pol.map(q).join(' ');
-    h += '<polygon points="' + pt + '" fill="' + (on ? '#c4b5fd' : r.tipo === 'coluna' ? '#8c959f' : r.tipo === 'recuo' ? '#fff' : '#fde68a88') + '" stroke="' + (on ? '#7c3aed' : '#57606a') + '" stroke-width="1.500"' + (r.tipo === 'viga' ? ' stroke-dasharray="5 4"' : '') + '/>';
+    h += '<polygon points="' + pt + '" fill="' + (on ? '#c4b5fd' : r.tipo === 'coluna' ? '#8c959f' : r.tipo === 'recuo' ? '#fff' : r.tipo === 'rebaixo' ? '#a5b4fc55' : '#fde68a88') + '" stroke="' + (on ? '#7c3aed' : '#57606a') + '" stroke-width="1.500"' + (r.viga || r.tipo === 'rebaixo' ? ' stroke-dasharray="5 4"' : '') + '/>'; if (r.tipo === 'rebaixo') h += '<text x="' + (X(r.pol[0][0]) + X(r.pol[2][0])) / 2 + '" y="' + (Y(r.pol[0][1]) + Y(r.pol[2][1])) / 2 + '" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="#4f46e5">teto −' + (plN(r.o, 'alt', m) == null ? '≈' : '') + mm(r.alt) + '</text>';
     if (on) [1, 2].forEach(function (nq) { var R = plPar(g, plRef(r.o, nq, m)); if (!R) return; var z = plDistReal(r, R, g), nn = plDentro(R, g), fim = [z.p[0] - nn[0] * z.d, z.p[1] - nn[1] * z.d], med = plDist(r.o, nq, m) != null; if (z.d < 1) return;
       h += '<line x1="' + X(z.p[0]) + '" y1="' + Y(z.p[1]) + '" x2="' + X(fim[0]) + '" y2="' + Y(fim[1]) + '" stroke="#db2777" stroke-width="1.500"/><text x="' + (X(z.p[0]) + X(fim[0])) / 2 + '" y="' + ((Y(z.p[1]) + Y(fim[1])) / 2 - 7) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#db2777" stroke="#fff" stroke-width="3" paint-order="stroke">' + (med ? '' : '≈') + mm(Math.round(z.d)) + '</text>'; });
   });
   ptTodos(PL.k, m, g).forEach(function (p) { var n = plDentro(p.w, g), q1 = [p.w.a[0] + Math.cos(p.w.d) * p.t + n[0] * 6 / v.k, p.w.a[1] + Math.sin(p.w.d) * p.t + n[1] * 6 / v.k]; h += '<circle cx="' + X(q1[0]) + '" cy="' + Y(q1[1]) + '" r="3.5" fill="' + ptCor(p.o) + '" stroke="#fff"/>'; });
   if (PL.sel && PL.sel[0] === 'ab') { var sa = (plAmb(PL.k).ab || {})[PL.sel[1]], sw = sa && plPar(g, sa.w); if (sw) {
-    var sp = plPos(sa, sw, m), rf = plAbRef(sa, m), nn = plDentro(sw, g), em = function (t, d) { return [X(sw.a[0] + Math.cos(sw.d) * t + nn[0] * d / v.k), Y(sw.a[1] + Math.sin(sw.d) * t + nn[1] * d / v.k)]; }, t0 = rf === 'f' ? sw.L : 0, t1 = rf === 'f' ? sp[0] + sp[1] : sp[0], c0 = em(t0, 14), c1 = em(t1, 14), ct = em((t0 + t1) / 2, 26), lc = em(sp[0] + sp[1] / 2, 14);
-    h += '<line x1="' + c0[0] + '" y1="' + c0[1] + '" x2="' + c1[0] + '" y2="' + c1[1] + '" stroke="#db2777" stroke-width="1.5"/><text x="' + ct[0] + '" y="' + ct[1] + '" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#db2777" stroke="#fff" stroke-width="3" paint-order="stroke">' + (plN(sa, 'dist', m) == null ? '≈' : '') + mm(Math.round(Math.abs(t1 - t0))) + '</text><text x="' + lc[0] + '" y="' + lc[1] + '" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#7c3aed" stroke="#fff" stroke-width="3" paint-order="stroke">' + mm(sp[1]) + '</text>';
+    var sp = plPos(sa, sw, m), rf = plAbRef(sa, m), nn = plDentro(sw, g), em = function (t, d) { return [X(sw.a[0] + Math.cos(sw.d) * t + nn[0] * d / v.k), Y(sw.a[1] + Math.sin(sw.d) * t + nn[1] * d / v.k)]; };
+    [['s', 0, sp[0]], ['f', sp[0] + sp[1], sw.L]].forEach(function (z) { if (z[2] - z[1] < 1) return; var on = rf === z[0], cc = on ? '#db2777' : '#94a3b8', c0 = em(z[1], 14), c1 = em(z[2], 14), ct = em((z[1] + z[2]) / 2, 28);
+      h += '<line x1="' + c0[0] + '" y1="' + c0[1] + '" x2="' + c1[0] + '" y2="' + c1[1] + '" stroke="' + cc + '" stroke-width="' + (on ? 2.5 : 1.5) + '"' + (on ? '' : ' stroke-dasharray="4 4"') + '/><text x="' + ct[0] + '" y="' + ct[1] + '" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="' + cc + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + (on && plN(sa, 'dist', m) != null ? '' : '≈') + mm(Math.round(z[2] - z[1])) + '</text>'; });
+    h += '<text x="' + em(sp[0] + sp[1] / 2, 14)[0] + '" y="' + em(sp[0] + sp[1] / 2, 14)[1] + '" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#7c3aed" stroke="#fff" stroke-width="3" paint-order="stroke">' + mm(sp[1]) + '</text>';
     if (plPode()) ['s', 'f'].forEach(function (r) { var q3 = r === 's' ? sw.a : sw.b; h += '<circle cx="' + X(q3[0]) + '" cy="' + Y(q3[1]) + '" r="9" fill="' + (rf === r ? '#db2777' : '#fff') + '" stroke="#db2777" stroke-width="2.5"/>'; });
   } }
   if (g.gap) { var u = g.ps[g.ps.length - 1]; h += '<line x1="' + X(u[0]) + '" y1="' + Y(u[1]) + '" x2="' + X(0) + '" y2="' + Y(0) + '" stroke="#dc2626" stroke-width="3" stroke-dasharray="3 4"/>'; }
@@ -256,20 +270,26 @@ function plSvg(g, W, H) {
 function plToques() {
   var c = $('#pl-c'), ini = null;
   c.onpointermove = function (e) {
+    if (PL.mao) { plMaoMexe(c, e); return; }
+    if (PL.seg && Math.hypot(e.clientX - PL.seg.x, e.clientY - PL.seg.y) > 8) plSegFim();
     if (PL.ev) { ptMexe(c, e); return; }
+    if (ini && PL.arrAb) { plAbMexe(c, e, ini); return; }
     if (!ini || !PL.arrId) return; if (!PL.arr && Math.hypot(e.clientX - ini[0], e.clientY - ini[1]) < 8) return;
     var b = c.getBoundingClientRect(), x = PL.v0.ix(e.clientX - b.left), y = PL.v0.iy(e.clientY - b.top), o = plAmb(PL.k).ob[PL.arrId]; if (!o) return; var w = plPar(PL.geo, o.w);
     PL.arr = { id: PL.arrId, x: x, y: y, t: w ? Math.max(0, Math.min(w.L, (x - w.a[0]) * Math.cos(w.d) + (y - w.a[1]) * Math.sin(w.d))) : 0 };
     c.innerHTML = plSvg(PL.geo, c.clientWidth, c.clientHeight);
   };
-  c.onpointerdown = function (e) { if (PL.ev) { ptBaixa(c, e); return; } ini = [e.clientX, e.clientY]; PL.arr = null; PL.arrId = null; PL.v0 = PL.v;
-    if (!PL.novoOb && !PL.novoPd && !PL.novoPin && !PL.pinta && !PL.refN) { var bb = c.getBoundingClientRect(), hit = plObToca(PL.v.ix(e.clientX - bb.left), PL.v.iy(e.clientY - bb.top)); if (hit && plPode() && plDono(hit.o)) PL.arrId = hit.id; } try { c.setPointerCapture(e.pointerId); } catch (x) {} };
+  c.onpointerdown = function (e) { if (PL.mao) { plMaoBaixa(c, e); return; } plSegIni(c, e); if (PL.ev) { ptBaixa(c, e); return; } ini = [e.clientX, e.clientY]; PL.arr = null; PL.arrId = null; PL.v0 = PL.v;
+    if (!PL.novoOb && !PL.novoPd && !PL.novoPin && !PL.pinta && !PL.refN) { var bb = c.getBoundingClientRect(), hit = plObToca(PL.v.ix(e.clientX - bb.left), PL.v.iy(e.clientY - bb.top)); var hab = plAbPega(PL.v.ix(e.clientX - bb.left), PL.v.iy(e.clientY - bb.top)); PL.arrAb = hab && PL.sel && PL.sel[1] === hab.id && plPode() && plDono(hab.o) ? hab : null; if (!PL.arrAb && hit && plPode() && plDono(hit.o)) PL.arrId = hit.id; } try { c.setPointerCapture(e.pointerId); } catch (x) {} };
   c.onpointerup = function (e) {
+    if (PL.mao) { plMaoSobe(c, e); return; }
+    if (plSegFim()) { ini = null; PL.arr = PL.ar0 = PL.arrAb = PL.arrId = null; plDes(); return; }
     if (PL.ev) { ptSobe(c, e); return; }
+    if (PL.arrAb) { var fa = plAbSolta(); if (fa) { ini = null; return; } }
     if (!ini) return; var dx = e.clientX - ini[0], dy = e.clientY - ini[1], b = c.getBoundingClientRect(), g = PL.geo; ini = null;
     if (PL.arr) {
       var r = PL.arr, o = plAmb(PL.k).ob[r.id], rr = plOb(r.id, o, PL.modo, g); PL.arr = null; PL.arrId = null; PL.sel = ['ob', r.id];
-      if (rr.travas >= (o.tipo === 'coluna' ? 2 : 1)) aviso('A posição está travada pela medida. Limpe a distância para arrastar.', true, 4000);
+      if (rr.travas >= plNT(o)) aviso('A posição está travada pela medida. Limpe a distância para arrastar.', true, 4000);
       else if (o.tipo === 'recuo') plSet(['ob', r.id, 't'], Math.round(r.t)); else { plSet(['ob', r.id, 'x'], Math.round(r.x)); plSet(['ob', r.id, 'y'], Math.round(r.y)); }
       PL.campo = 0; PL.txt = ''; plDes(); return;
     }
@@ -277,16 +297,16 @@ function plToques() {
     if (Math.hypot(dx, dy) > 26) { if (!g.fech && plPode()) { PL.sel = null; PL.campo = 0; PL.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 180) : dy < 0 ? 90 : -90; PL.angD = null; plDes(); } return; }
     plToca(e.clientX - b.left, e.clientY - b.top);
   };
-  c.onpointercancel = function () { ini = null; PL.ar0 = null; PL.arr = null; PL.arrId = null; plDes(); };
+  c.onpointercancel = function () { ini = null; PL.ar0 = null; PL.arr = null; PL.arrId = null; PL.arrAb = null; plSegFim(); if (PL.mao) PL.mao = { p: [] }; plDes(); };
 }
-function plObToca(x, y) { var best = null, v = PL.v; plObs(PL.k, PL.modo, PL.geo).forEach(function (r) { var d = r.tipo === 'recuo' || r.tipo === 'coluna' ? Math.hypot(r.c[0] - x, r.c[1] - y) : 1e9, den = dentro(r.pol, x, y); if (den || d < 16 / v.k) { var s = (den ? 0 : d) + (r.tipo === 'viga' ? 1e6 : 0); if (!best || s < best.s) best = { s: s, id: r.id, o: r.o }; } }); return best; }
+function plObToca(x, y) { var best = null, v = PL.v; plObs(PL.k, PL.modo, PL.geo).forEach(function (r) { var d = r.tipo === 'recuo' || r.tipo === 'coluna' ? Math.hypot(r.c[0] - x, r.c[1] - y) : 1e9, den = dentro(r.pol, x, y); if (den || d < 16 / v.k) { var s = (den ? 0 : d) + (r.viga || r.tipo === 'rebaixo' ? 1e6 : 0); if (!best || s < best.s) best = { s: s, id: r.id, o: r.o }; } }); return best; }
 function plToca(px, py) {
   var g = PL.geo, v = PL.v, x = v.ix(px), y = v.iy(py), raio = 24 / v.k, best = null;
   if (PL.novoPd) { plPdNovo(x, y); return; }
   if (PL.novoOb) { plObNovo(PL.novoOb, x, y); return; }
   if (PL.refN) { var pr = null; g.ws.forEach(function (w) { var t = Math.max(0, Math.min(w.L, (x - w.a[0]) * Math.cos(w.d) + (y - w.a[1]) * Math.sin(w.d))), d = Math.hypot(w.a[0] + Math.cos(w.d) * t - x, w.a[1] + Math.sin(w.d) * t - y); if (d < raio * 1.4 && (!pr || d < pr[0])) pr = [d, w.id]; }); if (pr) plRefToca(pr[1]); return; }
   if (PL.novoPin) { var pw = null; g.ws.forEach(function (w) { var t = (x - w.a[0]) * Math.cos(w.d) + (y - w.a[1]) * Math.sin(w.d), tt = Math.max(0, Math.min(w.L, t)), d = Math.hypot(w.a[0] + Math.cos(w.d) * tt - x, w.a[1] + Math.sin(w.d) * tt - y); if (d < raio && (!pw || d < pw[0])) pw = [d, w.id, tt]; }); plPinNovo(pw ? { w: pw[1], t: pw[2], z: 1200 } : { x: x, y: y, z: 0 }); return; }
-  if (PL.sel && PL.sel[0] === 'ab' && plPode()) { var ca = (plAmb(PL.k).ab || {})[PL.sel[1]], cw = ca && plPar(g, ca.w); if (cw) { var ds = Math.hypot(cw.a[0] - x, cw.a[1] - y), df = Math.hypot(cw.b[0] - x, cw.b[1] - y); if (Math.min(ds, df) < raio) { plAbRefPoe(PL.sel[1], ds < df ? 's' : 'f'); return; } } }
+  if (PL.sel && PL.sel[0] === 'ab' && plPode()) { var ca = (plAmb(PL.k).ab || {})[PL.sel[1]], cw = ca && plPar(g, ca.w); if (cw) { var ds = Math.hypot(cw.a[0] - x, cw.a[1] - y), df = Math.hypot(cw.b[0] - x, cw.b[1] - y); if (Math.min(ds, df) < raio) { plAbRefPoe(PL.sel[1], ds < df ? 's' : 'f'); return; } var lad = plAbLinha(ca, cw, x, y, raio); if (lad) { plAbRefPoe(PL.sel[1], lad); return; } } }
   if (!PL.pinta) {
     plPins(PL.k).forEach(function (p) { var q = plPinXY(p.o, g), d = q ? Math.hypot(q[0] - x, q[1] - y) : 1e9; if (d < raio && (!best || d < best[0])) best = [d, ['pin', p.id]]; });
     var ho = plObToca(x, y); if (ho && !best) best = [0, ['ob', ho.id]];
@@ -307,9 +327,10 @@ function plPainel() {
   var el = $('#pl-p'), g = PL.geo, cs = plCampos(), s = PL.sel, pode = plPode(), a = plAmb(PL.k), h = '', bt = [], inf = '', av = '';
   if (PL.campo >= cs.length) PL.campo = 0;
   var B = function (id, t, cl) { bt.push('<button class="pl-b ' + (cl || '') + '" data-pb="' + id + '">' + t + '</button>'); };
+  if (PL.mao) { el.innerHTML = '<div class="pl-i">Desenhe o ambiente com o dedo, sem levantar. Depois você põe as medidas.</div><div class="pl-l"><button class="pl-b" data-pb="maox">Cancelar</button></div>'; plLigar(); return; }
   if (PL.novoPd) { el.innerHTML = '<div class="pl-i">Toque no lugar onde mediu a altura.</div><div class="pl-l"><button class="pl-b" data-pb="semPd">Cancelar</button></div>'; plLigar(); return; }
   if (PL.novoPt) { el.innerHTML = ptEscolha(); plLigar(); return; }
-  if (PL.novoOb || PL.refN) { el.innerHTML = '<div class="pl-i">' + (PL.refN ? (PL.ev ? 'Toque na linha que é a <b>referência</b>.' : 'Toque na parede que é a <b>linha de referência</b>.') : PL.novoOb === '?' ? 'O que existe ali?' : 'Toque onde fica ' + (PL.novoOb === 'recuo' ? 'o recuo (na parede)' : PL.novoOb === 'viga' ? 'a viga' : 'a coluna') + '. Depois pode arrastar.') + '</div><div class="pl-l">' + (PL.novoOb === '?' ? '<button class="pl-b on" data-pb="ob_coluna">Coluna</button><button class="pl-b on" data-pb="ob_viga">Viga</button><button class="pl-b on" data-pb="ob_recuo">Recuo / buraco</button>' : '') + '<button class="pl-b" data-pb="semOb">Cancelar</button></div>'; plLigar(); return; }
+  if (PL.novoOb || PL.refN) { el.innerHTML = '<div class="pl-i">' + (PL.refN ? (PL.ev ? 'Toque na linha que é a <b>referência</b>.' : 'Toque na parede que é a <b>linha de referência</b>.') : PL.novoOb === '?' ? 'O que existe ali?' : 'Toque onde fica ' + (PL.novoOb === 'recuo' ? 'o recuo (na parede)' : PL.novoOb === 'viga' ? 'a viga' : PL.novoOb === 'rebaixo' ? 'o rebaixe (perto da parede)' : 'a coluna') + '. Depois pode arrastar.') + '</div><div class="pl-l">' + (PL.novoOb === '?' ? '<button class="pl-b on" data-pb="ob_coluna">Coluna</button><button class="pl-b on" data-pb="ob_viga">Viga</button><button class="pl-b on" data-pb="ob_recuo">Recuo / buraco</button><button class="pl-b on" data-pb="ob_rebaixo">Rebaixe do teto</button>' : '') + '<button class="pl-b" data-pb="semOb">Cancelar</button></div>'; plLigar(); return; }
   if (PL.novoPin) { el.innerHTML = '<div class="pl-i">Toque no lugar da foto (parede, canto ou piso).</div><div class="pl-l"><button class="pl-b" data-pb="semPin">Cancelar</button></div>'; plLigar(); return; }
   if (s && s[0] === 'pin') { el.innerHTML = '<div class="pl-i">Ponto de foto: <b>' + esc(((a.pin || {})[s[1]] || {}).nome || '') + '</b></div><div class="pl-l"><button class="pl-b on" data-pb="fotosPin">Fotos (' + plFotosL('pin', s[1]).length + ')</button>' + (dsPodeTec() ? '<button class="pl-b" data-pb="nomePin">Renomear</button><button class="pl-b x" data-pb="apagaPin">Apagar</button>' : '') + '<button class="pl-b" data-pb="solta">Fechar</button></div>'; plLigar(); return; }
   if (PL.pinta) {
@@ -319,30 +340,31 @@ function plPainel() {
   else if (s && s[0] === 'par') {
     var w = g.ws.filter(function (x) { return x.id === s[1]; })[0]; if (!w) { PL.sel = null; plPainel(); return; }
     inf = 'Parede ' + w.nome + (PL.modo === 'f' && plTem(w.w.ini) ? ' · inicial ' + mm(w.w.ini) : '') + (w.w.por && w.w.em && PL.modo === 'f' ? ' · ' + esc(w.w.por) : ''); av = plAvisoPar(w, PL.modo);
-    B('ant', '‹'); B('prox', '›'); B('pontos', 'Pontos (' + ptLista(PL.k, PL.modo, s[1]).length + ')', 'on'); B('fotos', 'Fotos (' + plFotosL('par', s[1]).length + ')'); if (dsPodeTec()) B('pin', '+ Ponto de foto');
+    if (pode && plTemEst(g)) B('atual', 'Atualizar medidas', 'on'); B('ant', '‹'); B('prox', '›'); B('pontos', 'Pontos (' + ptLista(PL.k, PL.modo, s[1]).length + ')', 'on'); B('fotos', 'Fotos (' + plFotosL('par', s[1]).length + ')'); if (dsPodeTec()) B('pin', '+ Ponto de foto');
     if (pode) { B('porta', '+ Porta'); B('janela', '+ Janela'); B('vao', '+ Vão'); }
     if (dsPodeTec()) { B('rp', 'Rodapé', w.w.rp ? 'on' : ''); B('rt', 'Rodateto', w.w.rt ? 'on' : ''); }
     if (pode) B('apaga', 'Apagar', 'x'); B('solta', 'Fechar');
   } else if (s && s[0] === 'ab') {
     var o = (a.ab || {})[s[1]]; if (!o) { PL.sel = null; plPainel(); return; }
     inf = { porta: 'Porta', janela: 'Janela', vao: 'Vão' }[o.tipo] + (PL.modo === 'f' && plTem(o.larg) ? ' · inicial ' + mm(o.larg) + (plTem(o.alt) ? ' × ' + mm(o.alt) : '') : '');
-    var wp = g.ws.filter(function (x) { return x.id === o.w; })[0]; if (wp) { if (pode && !PL.d3) inf += ' · toque num canto para medir dele'; var ps = plPos(o, wp, PL.modo); if (ps[0] < -1 || ps[0] + ps[1] > wp.L + 1) av = 'Passa da parede'; }
-    if (pode) { if (plDono(o)) B('abtipo', 'Virar ' + { porta: 'janela', janela: 'vão', vao: 'porta' }[o.tipo]); B('ref', 'Distância da ' + ((plAbRef(o, PL.modo) === 's') === g.hor ? 'esquerda' : 'direita')); B('apaga', 'Apagar', 'x'); } B('solta', 'Fechar');
+    var wp = g.ws.filter(function (x) { return x.id === o.w; })[0]; if (wp) { if (pode && !PL.d3) inf += ' · toque na linha do chão do lado que quer medir'; var ps = plPos(o, wp, PL.modo); if (ps[0] < -1 || ps[0] + ps[1] > wp.L + 1) av = 'Passa da parede'; }
+    if (pode) { if (plDono(o)) B('abtipo', 'Virar ' + { porta: 'janela', janela: 'vão', vao: 'porta' }[o.tipo]); B('abcfg', 'Configurar', 'on'); [g.hor ? 's' : 'f', g.hor ? 'f' : 's'].forEach(function (z, i) { B('ref' + z, i ? 'Da direita →' : '← Da esquerda', plAbRef(o, PL.modo) === z ? 'on' : ''); }); B('apaga', 'Apagar', 'x'); } B('solta', 'Fechar');
   } else if (s && s[0] === 'ob') {
     var ob = (a.ob || {})[s[1]]; if (!ob) { PL.sel = null; plPainel(); return; }
     inf = PLO[ob.tipo] + (PL.modo === 'f' && plTem(ob.larg) ? ' · inicial ' + [ob.larg, ob.prof, ob.alt].filter(plTem).map(mm).join(' × ') : '') + ' · arraste para mover'; var ro = plOb(s[1], ob, PL.modo, g);
     if (ro && ro.tipo !== 'recuo' && g.fech && !dentro(g.ps.slice(0, -1), ro.c[0], ro.c[1])) av = 'Está fora do ambiente'; if (ro && ro.tipo === 'recuo' && (ro.t - ro.larg / 2 < -1 || ro.t + ro.larg / 2 > ro.w.L + 1)) av = 'Passa da parede';
-    if (pode) { B('ref1', plRef(ob, 1, PL.modo) ? 'Mudar referência 1' : '+ Referência'); if (ob.tipo === 'coluna') B('ref2', plRef(ob, 2, PL.modo) ? 'Mudar referência 2' : '+ Referência 2'); if (ob.tipo === 'viga' && plDono(ob)) B('gira', 'Girar'); B('apaga', 'Apagar', 'x'); } B('solta', 'Fechar');
+    if (pode) { B('ref1', plRef(ob, 1, PL.modo) ? 'Mudar referência 1' : '+ Referência'); if (plNT(ob) === 2) B('ref2', plRef(ob, 2, PL.modo) ? 'Mudar referência 2' : '+ Referência 2'); if (plVg(ob) && plDono(ob)) B('gira', 'Girar'); if (ob.tipo === 'rebaixo' && plDono(ob)) B('rbsolto', ob.solto ? 'De parede a parede' : 'Só um pedaço'); B('apaga', 'Apagar', 'x'); } B('solta', 'Fechar');
   } else if (s) { inf = 'Pé-direito neste ponto'; if (pode) B('apaga', 'Apagar', 'x'); B('solta', 'Fechar'); } else if (g.fech) {
     var fal = g.ws.filter(function (x) { return !x.med; }); inf = fal.length ? 'Falta medir: ' + fal.map(function (x) { return x.nome; }).join(', ') : 'Toque na parede para ver · dentro para pé-direito';
     if (g.gap) av = 'Não fecha: faltam ' + mm(g.gap) + ' mm. Confira as medidas.'; else if (g.aj > 2) av = 'Cantos ajustados até ' + mm(g.aj) + '° para fechar';
     if (fal.length && pode) B('medir', 'Medir ' + fal[0].nome, 'on');
+    if (pode && plTemEst(g)) B('atual', 'Atualizar medidas', 'on');
     if (pode) B('npd', '+ Altura no ponto');
-    if (pode) B('ob', '+ Coluna, viga, recuo');
+    if (pode) B('ob', '+ Coluna, viga, recuo, rebaixe');
     if (dsPodeTec()) B('pin', '+ Ponto de foto');
     var fpt = ptFalta(PL.k, PL.modo); if (fpt) inf += ' · pontos sem medida: ' + fpt;
     if (dsPodeTec()) { B('prp', 'Marcar rodapé'); B('prt', 'Marcar rodateto'); } if (pode) B('abrir', 'Reabrir');
-  } else if (pode) { if (g.ws.length > 1) B('fechar', 'Fechar planta', 'on'); if (g.ws.length) { B('npd', '+ Altura no ponto'); B('volta', 'Apagar última'); } } else inf = g.ws.length ? 'Planta ainda aberta' : 'Nenhuma planta';
+  } else if (pode) { if (g.ws.length > 1) B('fechar', 'Fechar planta', 'on'); if (!g.ws.length) B('mao', 'Desenhar com o dedo', 'on'); if (plTemEst(g)) B('atual', 'Atualizar medidas', 'on'); if (g.ws.length) { B('npd', '+ Altura no ponto'); B('volta', 'Apagar última'); } } else inf = g.ws.length ? 'Planta ainda aberta' : 'Nenhuma planta';
   if (inf) h += '<div class="pl-i">' + inf + '</div>'; if (av) h += '<div class="pl-i a">⚠ ' + esc(av) + '</div>';
   if (bt.length) h += '<div class="pl-l">' + bt.join('') + '</div>';
   if (pode || dsPodeTec()) h += plTeclas(cs, pode);
@@ -416,6 +438,12 @@ function plAcao(b) {
   else if (b === 'semOb') { PL.novoOb = ''; PL.refN = 0; }
   else if (b === 'ref1' || b === 'ref2') PL.refN = Number(b.slice(3));
   else if (b === 'gira') { var ow = plPar(g, a.ob[s[1]].w), al = g.ws.filter(function (w) { return ow && Math.abs(Math.sin(w.d - ow.d)) > 0.5; })[0]; if (al) { plSet(['ob', s[1], 'w'], al.id); plSet(['ob', s[1], 'r1'], al.id); ['d1', 'fd1', 'fr1'].forEach(function (c) { if (plTem(a.ob[s[1]][c]) && (S.adm || c !== 'd1')) plSet(['ob', s[1], c], null); }); } }
+  else if (b === 'rbsolto') { var rbo = a.ob[s[1]], rbr = plOb(s[1], rbo, PL.modo, g); if (rbr) { plSet(['ob', s[1], 'x'], Math.round(rbr.c[0])); plSet(['ob', s[1], 'y'], Math.round(rbr.c[1])); } plSet(['ob', s[1], 'solto'], !rbo.solto); }
+  else if (b === 'mao') plMao(true);
+  else if (b === 'maox') plMao(false);
+  else if (b === 'atual') { plAtualiza(); return; }
+  else if (b === 'abcfg') { plAbCfg(s[1]); return; }
+  else if (b === 'refs' || b === 'reff') { plAbRefPoe(s[1], b.slice(3)); return; }
   else if (b === 'pin') PL.novoPin = true;
   else if (b === 'semPin') PL.novoPin = false;
   else if (b === 'nomePin') { var nn = prompt('Nome do ponto', a.pin[s[1]].nome || ''); if (nn && nn.trim()) plSet(['pin', s[1], 'nome'], nn.trim().slice(0, 100)); }
@@ -446,7 +474,7 @@ function plTrena(v) { PL.txt = String(v).replace('.', ','); var c = plCampos()[P
 // teclado do computador / trena em modo teclado
 var PLT = { s: '', t: 0 };
 window.addEventListener('keydown', function (e) {
-  if (S.tela !== 'dosp' || $('#pl-fo') || $('#ds-v') || PL.pinta || PL.novoOb || PL.novoPin || PL.novoPd || PL.novoPt || PL.refN || !$('#pl-p')) { return; }
+  if (S.tela !== 'dosp' || $('#pl-fo') || $('#ds-v') || PL.pinta || PL.novoOb || PL.novoPin || PL.novoPd || PL.novoPt || PL.refN || PL.mao || !$('#pl-p')) { return; }
   if (e.ctrlKey && !e.altKey && /^[zy]$/i.test(e.key)) { e.preventDefault(); plVolta(e.key.toLowerCase() === 'y' || e.shiftKey); return; }
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (Date.now() - PLT.t > 4000) PLT.s = ''; PLT.t = Date.now();
@@ -541,9 +569,9 @@ function pl3dCena(k, m, g) {
   });
   var obs = [];
   plObs(k, m, g).forEach(function (r) {
-    if (r.tipo === 'recuo') return; var h = plAlt(k, m, r.c[0], r.c[1]), a = r.tipo === 'viga', al = a ? r.alt : r.alt || h, cmp = a ? r.t1 - r.t0 : r.larg; if (!(cmp > 0)) return;
+    if (r.tipo === 'recuo') return; var h = plAlt(k, m, r.c[0], r.c[1]), a = r.viga || r.tipo === 'rebaixo', al = a ? r.alt : r.alt || h, cmp = r.viga ? r.t1 - r.t0 : r.tipo === 'rebaixo' ? r.prof : r.larg; if (!(cmp > 0)) return;
     var b = new T.Mesh(new T.BoxGeometry(cmp, al, a ? r.larg : r.prof), new T.MeshLambertMaterial({ color: PL.sel && PL.sel[1] === r.id ? 0xc4b5fd : a ? 0xd9d0c0 : 0xcfc6b6 })), mt = new T.Matrix4().makeBasis(new T.Vector3(r.u[0], 0, -r.u[1]), new T.Vector3(0, 1, 0), new T.Vector3(r.u[1], 0, r.u[0]));
-    b.applyMatrix4(mt); var ce = a ? [r.c[0] + r.u[0] * (r.t0 + r.t1) / 2, r.c[1] + r.u[1] * (r.t0 + r.t1) / 2] : r.c; b.position.copy(V(ce, a ? h - al / 2 : al / 2)); b.userData.ob = r.id; cena.add(b); obs.push(b);
+    b.applyMatrix4(mt); var ce = r.viga ? [r.c[0] + r.u[0] * (r.t0 + r.t1) / 2, r.c[1] + r.u[1] * (r.t0 + r.t1) / 2] : r.c; b.position.copy(V(ce, a ? h - al / 2 : al / 2)); b.userData.ob = r.id; cena.add(b); obs.push(b);
   });
   var pins = []; plPins(k).forEach(function (p) {
     var q = plPinXY(p.o, g); if (!q) return; var b = new T.Mesh(new T.SphereGeometry(75, 20, 14), new T.MeshBasicMaterial({ color: PL.sel && PL.sel[1] === p.id ? 0x7c3aed : 0xdb2777 })); b.position.copy(V(q, Number(p.o.z) || 0)); b.userData.pin = p.id; cena.add(b);
