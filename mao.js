@@ -95,8 +95,8 @@ function plAbSolta() {
 // segurar o dedo na abertura abre as configurações (planta e vista da parede)
 function plSegIni(c, e) {
   plSegFim(); if (PL.novoOb || PL.novoPd || PL.novoPin || PL.pinta || PL.refN || PL.novoPt) return;
-  var b = c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, h = PL.ev ? ptAbPega(x, y) : plAbPega(PL.v.ix(x), PL.v.iy(y)); if (!h) return;
-  PL.seg = { x: e.clientX, y: e.clientY, t: setTimeout(function () { PL.seg = null; PL.segFoi = true; try { navigator.vibrate(30); } catch (z) {} PL.arr = PL.ar0 = PL.arrAb = null; plAbCfg(h.id); }, 450) };
+  var b = c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, hp = PL.ev && !PL.refN ? ptPega(x, y) : null, h = hp || (PL.ev ? ptAbPega(x, y) : plAbPega(PL.v.ix(x), PL.v.iy(y))); if (!h) return;
+  PL.seg = { x: e.clientX, y: e.clientY, t: setTimeout(function () { PL.seg = null; PL.segFoi = true; try { navigator.vibrate(30); } catch (z) {} PL.arr = PL.ar0 = PL.arrAb = null; if (hp) ptCfg(h.id); else plAbCfg(h.id); }, 450) };
 }
 function plSegFim() { if (PL.seg) { clearTimeout(PL.seg.t); PL.seg = null; } var f = PL.segFoi; PL.segFoi = false; return f; }
 function ptAbPega(px, py) {
@@ -129,5 +129,94 @@ function plAbCfg(id) {
     else if (d.c === 'meio') plSet(['ab', id, F('dist')], Math.max(0, Math.round((w.L - plPos(o, w, m)[1]) * 5) / 10));
     if (d.c === 'ok') { e.remove(); plDes(); return; }
     plDes(); plAbCfg(id); if (d.r) { var i = $('#pl-fo [data-v=dist]'); i.focus(); i.select(); }
+  };
+}
+// ---------------------------------------------------------------- pontos: vários de uma vez, lado da medida e configurar (03/12)
+function ptTam(M) { return ' <small style="opacity:.7">' + (M[3] ? mm(M[2]) + '×' + mm(M[3]) : 'Ø ' + mm(M[2])) + '</small>'; }
+function plNPos() { var n = (PL.nPos || []).length; return n ? ' · <b>' + n + (n > 1 ? ' colocados' : ' colocado') + '</b>' : ''; }
+function plNBot() { return (PL.nPos || []).length ? '<button class="pl-b" data-pb="desfPos">Tirar o último</button>' : ''; }
+function plPisoEscolha() {
+  var n = PL.novoOb, gr = function (l) { return Object.keys(PTP).filter(function (i) { return PTP[i][4] === l; }).map(function (i) { var c = PTC[PTP[i][1]][1]; return '<button class="pl-b" data-pb="ptp_' + i + '" style="border-color:' + c + ';color:' + c + '">' + PTP[i][0] + ptTam(PTP[i]) + '</button>'; }).join(''); };
+  if (n === 'ponto?') return '<div style="max-height:45vh;overflow:auto"><div class="pl-i"><b>Piso</b></div><div class="pl-l" style="flex-wrap:wrap">' + gr('p') + '</div><div class="pl-i"><b>Teto</b></div><div class="pl-l" style="flex-wrap:wrap">' + gr('t') + '</div></div><div class="pl-l"><button class="pl-b" data-pb="semOb">Cancelar</button></div>';
+  return '<div class="pl-i"><b>' + PTP[n.slice(6)][0] + '</b> · toque em cada lugar onde tem um' + plNPos() + '</div><div class="pl-l">' + plNBot() + '<button class="pl-b" data-pb="piso">Outro ponto</button><button class="pl-b on" data-pb="semOb">Pronto</button></div>';
+}
+// troca o lado sem tirar o ponto do lugar
+function ptLadoPoe(id, r) {
+  var o = plAmb(PL.k).pt[id], m = PL.modo, f = m === 'f', p = ptPos(PL.k, m, PL.geo, id), C = f && !o.fonly ? 'fr' : 'r', D = f ? 'fd' : 'd'; if (!p) return;
+  if (p.ref !== r) {
+    var tinha = plTem(o[D]), v = tinha && p.rt != null && p.w.med ? Math.round((r === 'f' ? p.w.L - p.t : p.t) * 10) / 10 : null;
+    if (plDono(o)) plSet(['pt', id, 't'], Math.round(p.t)); if (tinha) plSet(['pt', id, D], v != null && v >= 0 ? v : null); plSet(['pt', id, C], r);
+  }
+  PL.campo = 0; PL.txt = ''; plDes();
+}
+function ptRvPoe(id, r) {
+  var o = plAmb(PL.k).pt[id], m = PL.modo, f = m === 'f', p = ptPos(PL.k, m, PL.geo, id), C = f && !o.fonly ? 'frv' : 'rv', D = f ? 'fz' : 'z'; if (!p) return;
+  if (ptRv(o, m) !== r) {
+    var tinha = plTem(o[D]), pd = plPd(PL.k, m).some(function (x) { return x.v > 0; }), v = tinha && pd ? Math.round((r === 't' ? p.h - p.y : p.y) * 10) / 10 : null;
+    if (plDono(o)) plSet(['pt', id, 'y'], Math.round(p.y)); if (tinha) plSet(['pt', id, D], v != null && v >= 0 ? v : null); plSet(['pt', id, C], r);
+  }
+  PL.campo = 1; PL.txt = ''; plDes();
+}
+// ponto do piso/teto: tocar na parede = medir dela (troca a referência da mesma direção)
+function plPisoRef(id, w) {
+  var o = plAmb(PL.k).ob[id], g = PL.geo, m = PL.modo, f = m === 'f', r = plOb(id, o, m, g), par = function (q) { var z = plPar(g, plRef(o, q, m)); return z && Math.abs(Math.sin(z.d - w.d)) < 0.5; }, q = par(1) ? 1 : par(2) ? 2 : plRef(o, 1, m) ? 2 : 1, D = (f ? 'fd' : 'd') + q, C = (f && !o.fonly ? 'fr' : 'r') + q;
+  if (plRef(o, q, m) !== w.id) {
+    var tinha = plTem(o[D]), n = plDentro(w, g), v = Math.round((n[0] * (r.c[0] - w.a[0]) + n[1] * (r.c[1] - w.a[1])) * 10) / 10;
+    if (plDono(o)) { plSet(['ob', id, 'x'], Math.round(r.c[0])); plSet(['ob', id, 'y'], Math.round(r.c[1])); }
+    if (tinha) plSet(['ob', id, D], r.travas === 2 && v >= 0 ? v : null); plSet(['ob', id, C], w.id);
+  }
+  PL.campo = Math.max(0, plCampos().findIndex(function (c) { return c[1][2] === D; })); PL.txt = ''; plDes();
+}
+// segurar o ponto: tudo numa tela
+function ptCfg(id) {
+  var k = PL.k, m = PL.modo, f = m === 'f', g = PL.geo, o = (plAmb(k).pt || {})[id], p = o && ptPos(k, m, g, id), pode = plPode(); if (!p) return;
+  var w = p.w, F = function (c) { return f ? 'f' + c : c; }, esq = g.hor ? 's' : 'f', dir = g.hor ? 'f' : 's', rv = ptRv(o, m), hm = Math.max(ptH(k, m, w, 0), ptH(k, m, w, w.L)), e = document.createElement('div'); PL.sel = ['pt', id]; PL.campo = 0; PL.txt = '';
+  var cs = ptCampos(), H = Math.min(150, 300 * hm / w.L), kx = 300 / w.L, ky = H / hm, x = ptLado(p.t, w, g) * kx, y = H - p.y * ky, lado = function (r, x1, y1, x2, y2, on) { return '<line data-r="' + r + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (on ? '#db2777' : '#f9a8d4') + '" stroke-width="6"/>'; };
+  if ($('#pl-fo')) $('#pl-fo').remove();
+  e.id = 'pl-fo'; e.style.cssText = 'position:fixed;inset:0;z-index:50;background:#0007;display:flex;align-items:flex-end';
+  e.innerHTML = '<div style="background:#fff;width:100%;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">' + esc(ptNome(o)) + ' · parede ' + w.nome + (f ? ' · fina' : '') + '</b><button class="pl-b" data-c="x">✕</button></div><div class="pl-i" style="padding-top:4px">Medidas até o centro do ponto</div>' +
+    '<svg viewBox="-8 -8 316 ' + (H + 16) + '" style="width:100%;max-height:26vh;display:block"><rect width="300" height="' + H + '" fill="#f6f8fa"/>' + lado(esq, 0, 0, 0, H, p.ref === esq) + lado(dir, 300, 0, 300, H, p.ref === dir) + lado('t', 0, 0, 300, 0, rv === 't') + lado('p', 0, H, 300, H, rv === 'p') + (p.ref === 's' || p.ref === 'f' ? '<line x1="' + (p.ref === esq ? 0 : 300) + '" y1="' + y + '" x2="' + x + '" y2="' + y + '" stroke="#db2777" stroke-dasharray="3 3"/>' : '') + '<line x1="' + x + '" y1="' + (rv === 't' ? 0 : H) + '" x2="' + x + '" y2="' + y + '" stroke="#db2777" stroke-dasharray="3 3"/><circle cx="' + x + '" cy="' + y + '" r="5" fill="' + ptCor(o) + '"/></svg>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0">' + [[esq, '← Da esquerda', p.ref === esq], [dir, 'Da direita →', p.ref === dir], ['p', '↑ Do piso', rv === 'p'], ['t', '↓ Do teto', rv === 't']].map(function (q) { return '<button class="pl-b' + (q[2] ? ' on' : '') + '" data-r="' + q[0] + '"' + (pode ? '' : ' disabled') + '>' + q[1] + '</button>'; }).join('') + '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + cs.map(function (q) { var n = q[1][2], v = o[n]; return '<label style="font-size:12px;color:var(--cz)">' + q[0] + (f && plTem(o[n.slice(1)]) ? ' · inicial ' + mm(o[n.slice(1)]) : '') + '<input inputmode="decimal" data-v="' + n + '" value="' + (plTem(v) ? mm(v) : '') + '" placeholder="' + (q[4] != null ? mm(q[4]) : '') + '"' + (pode ? '' : ' disabled') + ' style="width:100%;box-sizing:border-box;font-size:20px;padding:9px;border:1px solid var(--bd);border-radius:10px"></label>'; }).join('') + '</div>' +
+    '<div class="pl-l" style="margin-top:12px">' + (pode ? '<button class="pl-b x" data-c="apaga">Apagar</button>' : '') + '<button class="pl-b on" style="flex:1" data-c="ok">Pronto</button></div></div>';
+  document.body.appendChild(e);
+  var grava = function () { var ok = true; [].forEach.call(e.querySelectorAll('[data-v]'), function (i) { var n = i.dataset.v, t = i.value.trim(), v = t === '' ? null : dsMm(t); if (v != null && (!(v >= 0) || v > 100000 || /(larg|alt)$/.test(n) && !(v > 0))) { aviso('Valor inválido.', true); i.focus(); ok = false; return; } if (ok && pode && (v == null ? plTem(o[n]) : Number(o[n]) !== v || !plTem(o[n]))) plSet(['pt', id, n], v); }); PL.geo = plGeo(k, m); return ok; };
+  e.onclick = function (ev) {
+    var q = ev.target.closest('[data-c],[data-r]'); if (ev.target === e) q = { dataset: { c: 'ok' } }; if (!q) return; var d = q.dataset;
+    if (d.c === 'x') { e.remove(); plDes(); return; }
+    if (!pode) { if (d.c === 'ok') { e.remove(); plDes(); } return; }
+    if (d.c === 'apaga') { if (confirm('Apagar?')) { plSet(['pt', id, f && !o.fonly ? 'foff' : 'apagado'], true); PL.sel = null; e.remove(); plDes(); } return; }
+    if (!grava()) return;
+    if (d.c === 'ok') { e.remove(); plDes(); return; }
+    (d.r === 'p' || d.r === 't' ? ptRvPoe : ptLadoPoe)(id, d.r); ptCfg(id); var i = $('#pl-fo [data-v="' + F(d.r === 'p' || d.r === 't' ? 'z' : 'd') + '"]'); i.focus(); i.select();
+  };
+}
+// ---------------------------------------------------------------- anotação presa num ponto (pin tipo 'nota'): linha até o texto; dx,dy = onde o texto fica (mm)
+function plNotaSvg(p, x, y, k) {
+  var l = String(p.o.nome || '').split('\n').slice(0, 4).map(function (s) { return s.length > 28 ? s.slice(0, 27) + '…' : s; }), W = Math.max.apply(0, l.map(function (s) { return s.length; })) * 6.4 + 14, H = l.length * 15 + 8, A = PL.arrN && PL.arrN.id === p.id ? PL.arrN : null, tx = A ? A.x : x + (plTem(p.o.dx) ? p.o.dx * k : 26), ty = A ? A.y : y - (plTem(p.o.dy) ? p.o.dy * k : 30);
+  PL.nt = PL.nt || {}; PL.nt[p.id] = { x: tx, y: ty - H / 2, W: W, H: H, ax: x, ay: y, k: k, ev: PL.ev || '' };
+  return '<line x1="' + x + '" y1="' + y + '" x2="' + tx + '" y2="' + ty + '" stroke="#1d4ed8" stroke-width="1.5"/><circle cx="' + x + '" cy="' + y + '" r="4" fill="#1d4ed8"/><rect x="' + tx + '" y="' + (ty - H / 2) + '" width="' + W + '" height="' + H + '" rx="5" fill="#fff" stroke="#1d4ed8"/>' + l.map(function (s, i) { return '<text x="' + (tx + 7) + '" y="' + (ty - H / 2 + 16 + i * 15) + '" font-size="12" fill="#1d4ed8" font-weight="600">' + esc(s) + '</text>'; }).join('');
+}
+function plNotaPega(px, py) { var a = plAmb(PL.k).pin || {}; if (!PL.nt) return null; return Object.keys(PL.nt).filter(function (i) { var n = PL.nt[i], o = a[i]; return o && !o.apagado && n.ev === (PL.ev || '') && (px >= n.x - 3 && px <= n.x + n.W + 3 && py >= n.y - 3 && py <= n.y + n.H + 3 || Math.hypot(n.ax - px, n.ay - py) < 12); })[0] || null; }
+function plNotaBaixa(c, e) {
+  if (PL.novoOb || PL.novoPd || PL.novoPin || PL.pinta || PL.refN || PL.novoPt || !PL.nt) return false; var q = plMaoXY(c, e), id = plNotaPega(q[0], q[1]); if (!id) return false;
+  var n = PL.nt[id]; PL.arrN = { id: id, x: n.x, y: n.y + n.H / 2, x0: q[0], y0: q[1], bx: n.x, by: n.y + n.H / 2, n: n }; try { c.setPointerCapture(e.pointerId); } catch (x) {} return true;
+}
+function plNotaMexe(c, e) { var A = PL.arrN, q = plMaoXY(c, e); if (!A.mov && Math.hypot(q[0] - A.x0, q[1] - A.y0) < 8) return; A.mov = true; A.x = A.bx + q[0] - A.x0; A.y = A.by + q[1] - A.y0; c.innerHTML = (PL.ev ? ptSvg : plSvg)(PL.geo, c.clientWidth, c.clientHeight); }
+function plNotaSobe() { var A = PL.arrN; PL.arrN = null; if (!A.mov) { plNota(A.id); return; } if (dsPodeTec()) { plSet(['pin', A.id, 'dx'], Math.round((A.x - A.n.ax) / A.n.k)); plSet(['pin', A.id, 'dy'], Math.round((A.n.ay - A.y) / A.n.k)); } plDes(); }
+function plNota(id, novo) {
+  var o = id ? (plAmb(PL.k).pin || {})[id] : null, pode = dsPodeTec(), e = document.createElement('div'); if (id && !o) return; if ($('#pl-fo')) $('#pl-fo').remove();
+  e.id = 'pl-fo'; e.style.cssText = 'position:fixed;inset:0;z-index:50;background:#0007;display:flex;align-items:flex-end';
+  e.innerHTML = '<div style="background:#fff;width:100%;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))"><b style="font-size:17px">Anotação</b><textarea rows="4" maxlength="500"' + (pode ? '' : ' disabled') + ' style="width:100%;box-sizing:border-box;margin:10px 0;font:16px system-ui;padding:9px;border:1px solid var(--bd);border-radius:10px">' + esc(o ? o.nome || '' : '') + '</textarea><div class="pl-l">' + (id && pode ? '<button class="pl-b x" data-c="apaga">Apagar</button>' : '') + '<button class="pl-b" data-c="x">Cancelar</button>' + (pode ? '<button class="pl-b on" style="flex:1" data-c="ok">Salvar</button>' : '') + '</div></div>';
+  document.body.appendChild(e); var tx = e.querySelector('textarea'); tx.focus();
+  e.onclick = function (ev) {
+    var b = ev.target.closest('[data-c]'), c = b && b.dataset.c; if (!c) return;
+    if (c === 'apaga') { if (!confirm('Apagar a anotação?')) return; plSet(['pin', id, 'apagado'], true); }
+    if (c === 'ok') {
+      var v = tx.value.trim(); if (!v) { tx.focus(); return; }
+      if (id) { if (o.nome !== v) plSet(['pin', id, 'nome'], v); }
+      else { var nid = dsId('q'); plSet(['pin', nid, 'tipo'], 'nota'); plSet(['pin', nid, 'nome'], v); (novo.w ? ['w', 't', 'z'] : ['x', 'y', 'z']).forEach(function (q) { plSet(['pin', nid, q], q === 'w' ? novo.w : Math.round(novo[q] || 0)); }); }
+    }
+    e.remove(); plDes();
   };
 }
