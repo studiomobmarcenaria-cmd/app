@@ -32,6 +32,7 @@ label{display:block;font-size:11px;font-weight:700;color:var(--cz);margin:12px 0
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--bd);background:#fff;border-radius:99px;padding:7px 14px;font:600 13px "Segoe UI",system-ui,sans-serif;color:var(--cz)}
 .chip.on{background:var(--az);border-color:var(--az);color:#fff;box-shadow:0 3px 10px #3d8bdb44}
+.chk-ar .bt.on{background:var(--az);border-color:var(--az);color:#fff}
 .res{font-size:12px;color:var(--cz);margin:2px 2px 0}
 .grupo{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;margin:18px 0 8px;padding:7px 12px;background:#dbe7ff;color:var(--azd);border-radius:9px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.03em}
 .grupo .seta2{font-size:12px;width:12px;color:var(--az)}.lnk{float:right;color:var(--az);font-weight:700;cursor:pointer}.grupo span{margin-left:auto;background:#fff;border-radius:99px;padding:1px 9px;font-size:11px;color:var(--azd)}
@@ -328,7 +329,7 @@ function carregar(depois) {
 function cab(t, voltar, novo) {
   $('#titulo').textContent = t; $('#voltar').style.display = voltar ? '' : 'none'; $('#novo').style.display = novo ? '' : 'none';
   document.body.classList.toggle('sn', S.tela === 'espera' || S.tela === 'ed');
-  var ir = { clis: 'clientes', cli: 'clientes', agenda: 'clientes', dos: 'clientes', dosd: 'clientes', dosp: 'clientes', dosa: 'clientes', dosh: 'clientes', dosn: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais', central: 'central', etqv: 'central' }[S.tela] || 'estoque';
+  var ir = { clis: 'clientes', cli: 'clientes', agenda: 'clientes', chk: 'clientes', dos: 'clientes', dosd: 'clientes', dosp: 'clientes', dosa: 'clientes', dosh: 'clientes', dosn: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais', central: 'central', etqv: 'central' }[S.tela] || 'estoque';
   $('#nav-cen').style.display = temCen() ? '' : 'none'; $('#nav [data-ir="clientes"]').style.display = temP('obras') ? '' : 'none'; document.body.classList.toggle('larga', S.tela === 'central');
   [].forEach.call(document.querySelectorAll('#nav button'), function (b) { b.classList.toggle('on', b.dataset.ir === ir); });
   faixa(); if (cab.k !== S.tela + t) { cab.k = S.tela + t; window.scrollTo(0, 0); }
@@ -1003,7 +1004,7 @@ $('#voltar').onclick = function () {
   if (dsVoltar()) return;
   if (S.tela === 'cli' && CAL.pid === S.cpid && calMuds().length && !confirm('Sair sem salvar os dias marcados?')) return;
   if (S.tela === 'cli') CAL.pid = '';
-  if (S.tela === 'cli' || S.tela === 'agenda') clientes();
+  if (S.tela === 'cli' || S.tela === 'agenda' || S.tela === 'chk') clientes();
   else if (S.tela === 'hist' || S.tela === 'inst') mais();
   else if (S.tela === 'ed' && S.atual && $('#titulo').textContent.indexOf('Ajustar') === 0) ver(S.atual.id);
   else if (S.lista.length) lista(); else carregar();
@@ -1133,8 +1134,8 @@ function guardado(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'
 function clisDesenhar(l) {
   {
     if (!l.length) { setTimeout(function () { if ($('#cl-dos')) $('#cl-dos').onclick = dossies; }, 0); $('#app').innerHTML = (temP('dos') ? '<button class="bt o" id="cl-dos">Dossiês dos clientes</button>' : '') + '<div class="vazio">Nenhum projeto com OS ainda.<br>No SketchUp: escolha a OS na Central e salve o arquivo.</div>'; return; }
-    var h = '<div class="barra"><span class="lupa">⌕</span><input id="cb" placeholder="Buscar cliente, OS, projeto…" value="' + esc(S.cbusca || '') + '"></div><div class="g2" style="margin-top:10px">' + (temP('dos') ? '<button class="bt o" id="cl-dos">Dossiês</button>' : '') + '<button class="bt o" id="cl-cal">Calendário</button></div><div id="cls"></div>';
-    setTimeout(function () { if ($('#cl-cal')) $('#cl-cal').onclick = agenda; if ($('#cl-dos')) $('#cl-dos').onclick = dossies; }, 0);
+    var h = '<div class="barra"><span class="lupa">⌕</span><input id="cb" placeholder="Buscar cliente, OS, projeto…" value="' + esc(S.cbusca || '') + '"></div><div class="g2" style="margin-top:10px">' + (temP('dos') ? '<button class="bt o" id="cl-dos">Dossiês</button>' : '') + '<button class="bt o" id="cl-cal">Calendário</button></div>' + (temP('etapas') && S.adm ? '<button class="bt" id="cl-chk" style="margin-top:8px">📋 Checklist do dia</button>' : '') + '<div id="cls"></div>';
+    setTimeout(function () { if ($('#cl-chk')) $('#cl-chk').onclick = checklistTela; if ($('#cl-cal')) $('#cl-cal').onclick = agenda; if ($('#cl-dos')) $('#cl-dos').onclick = dossies; }, 0);
     $('#app').innerHTML = h;
     var desenha = function () {
       var q = (S.cbusca || '').toLowerCase(), g = null, out = '';
@@ -1153,6 +1154,43 @@ function clisDesenhar(l) {
   }
 }
 function dias(n) { return n + (Number(n) === 1 ? ' dia' : ' dias'); }
+// 03/12 CHECKLIST DO DIA: quem vai em qual OS (produção/montagem). OS/área sem ninguém = pausa, hoje não conta.
+function checklistTela() {
+  S.tela = 'chk'; cab('Checklist do dia', true, false);
+  $('#app').innerHTML = '<div class="vazio">Carregando…</div>';
+  chama('checklist', {}, function (r) { if (S.tela === 'chk') chkDesenhar(r); });
+}
+function chkDesenhar(r) {
+  var f = r.feito, mapa = {}; ((f && f.itens) || []).forEach(function (i) { mapa[i.f] = i; });
+  var p = r.dia.split('-'), obs = r.obras || [];
+  var opOs = '<option value="">— não trabalhou em obra —</option>' + obs.map(function (o) { return '<option value="' + esc(o.pid) + '">OS ' + esc(o.os.numero || '?') + ' · ' + esc(o.os.cliente || o.projeto) + (o.os.descricao ? ' · ' + esc(o.os.descricao) : '') + '</option>'; }).join('');
+  var h = '<div class="info" style="margin:4px 0 10px">' + p[2] + '/' + p[1] + '/' + p[0] + (f ? ' · preenchido por ' + esc(f.quem || '') : ' · ainda não preenchido') + '</div>' + (r.erro ? '<div class="info" style="color:#b91c1c">' + esc(r.erro) + '</div>' : '');
+  if (!(r.funcs || []).length) h += '<div class="vazio">Nenhum funcionário ativo no ERP.</div>';
+  h += (r.funcs || []).map(function (fu, n) {
+    var m = mapa[fu.id] || {};
+    return '<div class="box chk" data-n="' + n + '" style="margin-bottom:8px"><b>' + esc(fu.nome) + '</b>' +
+      '<select class="chk-os" style="margin-top:6px">' + opOs + '</select>' +
+      '<div class="g2 chk-ar" style="margin-top:6px"><button class="bt o' + (m.area !== 'montagem' ? ' on' : '') + '" data-a="producao">Produção</button><button class="bt o' + (m.area === 'montagem' ? ' on' : '') + '" data-a="montagem">Montagem</button></div></div>';
+  }).join('');
+  h += '<button class="bt" id="chk-s" style="margin-top:6px">Salvar e dar play/pausa</button>';
+  $('#app').innerHTML = h;
+  [].forEach.call(document.querySelectorAll('.chk'), function (el) {
+    var fu = r.funcs[+el.dataset.n], m = mapa[fu.id] || {}, sel = el.querySelector('.chk-os');
+    sel.value = m.pid && obs.some(function (o) { return o.pid === m.pid; }) ? m.pid : '';
+    var ar = function () { el.querySelector('.chk-ar').style.display = sel.value ? '' : 'none'; };
+    sel.onchange = ar; ar();
+    [].forEach.call(el.querySelectorAll('[data-a]'), function (b) { b.onclick = function () { [].forEach.call(el.querySelectorAll('[data-a]'), function (x) { x.classList.toggle('on', x === b); }); }; });
+  });
+  $('#chk-s').onclick = function () {
+    var itens = [];
+    [].forEach.call(document.querySelectorAll('.chk'), function (el) {
+      var fu = r.funcs[+el.dataset.n], pid = el.querySelector('.chk-os').value, on = el.querySelector('[data-a].on');
+      if (pid) itens.push({ f: fu.id, nome: fu.nome, pid: pid, area: on ? on.dataset.a : 'producao' });
+    });
+    if (!confirm(itens.length ? 'Salvar? As OS/áreas sem ninguém hoje serão pausadas.' : 'Ninguém em obra hoje? Todas as produções e montagens serão pausadas.')) return;
+    chama('checklistSalvar', { itens: itens }, function (x) { if (x.erp) aviso(x.erp, true, 8000); else aviso('Salvo'); checklistTela(); });
+  };
+}
 function situacao(es) { // [texto, rodando]
   var r = es.filter(function (e) { return e.rodando; }), p = es.filter(function (e) { return e.periodos || e.dias; });
   if (r.length) return [r.map(function (e) { return 'Em ' + e.nome.toLowerCase() + ' · ' + dias(e.dias); }).join(' / '), true];
