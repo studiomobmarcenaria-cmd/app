@@ -33,6 +33,7 @@ label{display:block;font-size:11px;font-weight:700;color:var(--cz);margin:12px 0
 .chip{flex:none;border:1px solid var(--bd);background:#fff;border-radius:99px;padding:7px 14px;font:600 13px "Segoe UI",system-ui,sans-serif;color:var(--cz)}
 .chip.on{background:var(--az);border-color:var(--az);color:#fff;box-shadow:0 3px 10px #3d8bdb44}
 .chk-ar .bt.on{background:var(--az);border-color:var(--az);color:#fff}
+.chk-q{background:#fff7e6;border:1px solid #f5c26b;border-radius:12px;padding:10px 12px;margin-bottom:10px}.chk-q.az{background:#e8f1fb;border-color:#93bce8}
 .res{font-size:12px;color:var(--cz);margin:2px 2px 0}
 .grupo{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;margin:18px 0 8px;padding:7px 12px;background:#dbe7ff;color:var(--azd);border-radius:9px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.03em}
 .grupo .seta2{font-size:12px;width:12px;color:var(--az)}.lnk{float:right;color:var(--az);font-weight:700;cursor:pointer}.grupo span{margin-left:auto;background:#fff;border-radius:99px;padding:1px 9px;font-size:11px;color:var(--azd)}
@@ -1155,16 +1156,69 @@ function clisDesenhar(l) {
 }
 function dias(n) { return n + (Number(n) === 1 ? ' dia' : ' dias'); }
 // 03/12 CHECKLIST DO DIA: quem vai em qual OS (produção/montagem). OS/área sem ninguém = pausa, hoje não conta.
+// Depois: "vai ter alteração?" (manhã; tarde 13h). Sim = hora + marcar já ou depois; na hora = confirmar (modo alt: quem saiu só pausa).
+var CHK = { r: null, modo: { m: 'dia' } }, CHK_AR = { producao: 'Produção', montagem: 'Montagem' };
 function checklistTela() {
   S.tela = 'chk'; cab('Checklist do dia', true, false);
   $('#app').innerHTML = '<div class="vazio">Carregando…</div>';
   chama('checklist', {}, function (r) { if (S.tela === 'chk') chkDesenhar(r); });
 }
+function chkOsNome(pid) { var o = (CHK.r.obras || []).filter(function (x) { return x.pid === pid; })[0]; return o ? 'OS ' + (o.os.numero || '?') + ' · ' + (o.os.cliente || o.projeto) : 'obra fora da lista'; }
+function chkResumo(l) { return l.length ? '<ul style="margin:6px 0;padding-left:18px">' + l.map(function (i) { return '<li><b>' + esc(i.nome) + '</b> → ' + esc(chkOsNome(i.pid)) + ' · ' + CHK_AR[i.area] + '</li>'; }).join('') + '</ul>' : '<div class="info">Ninguém em obra.</div>'; }
+function chkPerg(per, quando) {
+  var d = new Date(Date.now() + 3600e3), hh = ('0' + d.getHours()).slice(-2) + ':00';
+  return '<div class="chk-q" data-per="' + per + '"><b>Vai ter alteração no cronograma ' + quando + '?</b><div class="info">Alguém muda de OS, de produção ou de montagem.</div>' +
+    '<div class="g2" style="margin-top:6px"><button class="bt o" data-r="' + (per === 'extra' ? 'fechar">Fechar' : 'nao">Não') + '</button><button class="bt o" data-r="sim">Sim</button></div>' +
+    '<div class="chk-sim" style="display:none;margin-top:6px"><div class="info">A partir de que horas?</div><input type="time" value="' + hh + '" style="width:100%">' +
+    '<div class="g2" style="margin-top:6px"><button class="bt" data-r="ja">Marcar agora</button><button class="bt o" data-r="depois">Marcar depois</button></div></div></div>';
+}
+function chkEnviar(fn, d) { chama(fn, d, function (x) { if (x.erp) aviso(x.erp, true, 8000); else aviso('Salvo'); checklistTela(); }); }
 function chkDesenhar(r) {
-  var f = r.feito, mapa = {}; ((f && f.itens) || []).forEach(function (i) { mapa[i.f] = i; });
-  var p = r.dia.split('-'), obs = r.obras || [];
+  CHK.r = r; CHK.modo = { m: 'dia' };
+  var f = r.feito, p = r.dia.split('-'), alts = (f && f.alts) || [], pend = r.pend || [];
+  var venc = pend.filter(function (x) { return x[0] === 'alt'; }).map(function (x) { return x[1]; });
+  var per = pend.filter(function (x) { return x[0] === 'manha' || x[0] === 'tarde'; })[0];
+  var h = '<div class="info" style="margin:4px 0 10px">' + p[2] + '/' + p[1] + '/' + p[0] + (f ? ' · preenchido por ' + esc(f.quem || '') : ' · ainda não preenchido') + '</div>';
+  venc.forEach(function (i) { var a = alts[i];
+    h += '<div class="chk-q az"><b>⏰ Alteração das ' + esc(a.hora) + '</b>' + (a.itens ? '<div class="info">Marcado para ficar assim:</div>' + chkResumo(a.itens) +
+      '<div class="g2"><button class="bt" data-ok="' + i + '">Confirmar</button><button class="bt o" data-ed="' + i + '">Editar</button></div>' :
+      '<div class="info">Marque como ficou e confirme.</div><button class="bt" data-ed="' + i + '" style="margin-top:6px">Marcar agora</button>') +
+      '<button class="bt o" data-nao="' + i + '" style="margin-top:6px">Não houve alteração</button></div>'; });
+  if (per) h += chkPerg(per[0], per[0] === 'manha' ? 'hoje de manhã' : 'à tarde');
+  alts.forEach(function (a, i) { if (a.estado === 'pendente' && venc.indexOf(i) < 0) h += '<div class="info">🕑 Alteração agendada para ' + esc(a.hora) + (a.itens ? ' (já marcada)' : ' (marcar na hora)') + ' <a data-nao="' + i + '" style="color:#b91c1c">cancelar</a></div>'; });
+  if (f && !per) h += '<div class="info"><a id="chk-extra" style="color:var(--az)">+ Agendar alteração</a></div><div id="chk-ex"></div>';
+  $('#app').innerHTML = h + '<div id="chk-f"></div>';
+  chkLigar();
+  chkForm(f ? f.itens : []);
+}
+function chkLigar() {
+  var r = CHK.r;
+  [].forEach.call(document.querySelectorAll('[data-ok]'), function (b) { b.onclick = function () { var i = +b.dataset.ok;
+    if (confirm('Confirmar a alteração? Dá play/pausa nas OS conforme marcado.')) chkEnviar('checklistSalvar', { itens: r.feito.alts[i].itens, modo: 'alt', alt: i }); }; });
+  [].forEach.call(document.querySelectorAll('[data-ed]'), function (b) { b.onclick = function () { var i = +b.dataset.ed; CHK.modo = { m: 'alt', i: i }; chkForm(r.feito.alts[i].itens || r.feito.itens); }; });
+  [].forEach.call(document.querySelectorAll('[data-nao]'), function (b) { b.onclick = function () { if (confirm('Cancelar esta alteração?')) chkEnviar('checklistAltCancelar', { i: +b.dataset.nao }); }; });
+  if ($('#chk-extra')) $('#chk-extra').onclick = function () { $('#chk-ex').innerHTML = chkPerg('extra', 'hoje'); chkLigarPerg(); $('#chk-ex [data-r="sim"]').click(); };
+  chkLigarPerg();
+}
+function chkLigarPerg() {
+  [].forEach.call(document.querySelectorAll('.chk-q[data-per]'), function (q) {
+    var per = q.dataset.per, hora = function () { return q.querySelector('input').value; };
+    [].forEach.call(q.querySelectorAll('[data-r]'), function (b) { b.onclick = function () {
+      var x = b.dataset.r;
+      if (x === 'nao') chkEnviar('checklistPerg', { per: per, resp: 'nao' });
+      else if (x === 'fechar') $('#chk-ex').innerHTML = '';
+      else if (x === 'sim') q.querySelector('.chk-sim').style.display = '';
+      else if (!/^\d\d:\d\d$/.test(hora())) aviso('Escolha a hora.', true);
+      else if (x === 'depois') chkEnviar('checklistPerg', { per: per, resp: 'sim', hora: hora(), itens: null });
+      else { CHK.modo = { m: 'plano', per: per, hora: hora() }; chkForm(CHK.r.feito.itens); }
+    }; });
+  });
+}
+function chkForm(itens) {
+  var r = CHK.r, md = CHK.modo, mapa = {}, obs = r.obras || []; (itens || []).forEach(function (i) { mapa[i.f] = i; });
   var opOs = '<option value="">— não trabalhou em obra —</option>' + obs.map(function (o) { return '<option value="' + esc(o.pid) + '">OS ' + esc(o.os.numero || '?') + ' · ' + esc(o.os.cliente || o.projeto) + (o.os.descricao ? ' · ' + esc(o.os.descricao) : '') + '</option>'; }).join('');
-  var h = '<div class="info" style="margin:4px 0 10px">' + p[2] + '/' + p[1] + '/' + p[0] + (f ? ' · preenchido por ' + esc(f.quem || '') : ' · ainda não preenchido') + '</div>' + (r.erro ? '<div class="info" style="color:#b91c1c">' + esc(r.erro) + '</div>' : '');
+  var h = md.m === 'alt' ? '<div class="chk-q az"><b>Como ficou a partir das ' + esc(r.feito.alts[md.i].hora) + '</b></div>' : md.m === 'plano' ? '<div class="chk-q az"><b>Como vai ficar a partir das ' + esc(md.hora) + '</b><div class="info">Na hora chega a notificação para confirmar.</div></div>' : '';
+  h += r.erro ? '<div class="info" style="color:#b91c1c">' + esc(r.erro) + '</div>' : '';
   if (!(r.funcs || []).length) h += '<div class="vazio">Nenhum funcionário ativo no ERP.</div>';
   h += (r.funcs || []).map(function (fu, n) {
     var m = mapa[fu.id] || {};
@@ -1172,8 +1226,9 @@ function chkDesenhar(r) {
       '<select class="chk-os" style="margin-top:6px">' + opOs + '</select>' +
       '<div class="g2 chk-ar" style="margin-top:6px"><button class="bt o' + (m.area !== 'montagem' ? ' on' : '') + '" data-a="producao">Produção</button><button class="bt o' + (m.area === 'montagem' ? ' on' : '') + '" data-a="montagem">Montagem</button></div></div>';
   }).join('');
-  h += '<button class="bt" id="chk-s" style="margin-top:6px">Salvar e dar play/pausa</button>';
-  $('#app').innerHTML = h;
+  h += '<button class="bt" id="chk-s" style="margin-top:6px">' + (md.m === 'alt' ? 'Confirmar alteração e dar play/pausa' : md.m === 'plano' ? 'Agendar alteração para ' + esc(md.hora) : 'Salvar e dar play/pausa') + '</button>' +
+    (md.m === 'dia' ? '' : '<button class="bt o" id="chk-cx" style="margin-top:6px">Cancelar</button>');
+  $('#chk-f').innerHTML = h;
   [].forEach.call(document.querySelectorAll('.chk'), function (el) {
     var fu = r.funcs[+el.dataset.n], m = mapa[fu.id] || {}, sel = el.querySelector('.chk-os');
     sel.value = m.pid && obs.some(function (o) { return o.pid === m.pid; }) ? m.pid : '';
@@ -1181,14 +1236,18 @@ function chkDesenhar(r) {
     sel.onchange = ar; ar();
     [].forEach.call(el.querySelectorAll('[data-a]'), function (b) { b.onclick = function () { [].forEach.call(el.querySelectorAll('[data-a]'), function (x) { x.classList.toggle('on', x === b); }); }; });
   });
+  if ($('#chk-cx')) $('#chk-cx').onclick = function () { CHK.modo = { m: 'dia' }; chkForm(r.feito ? r.feito.itens : []); };
+  if (md.m !== 'dia') $('#chk-f').scrollIntoView();
   $('#chk-s').onclick = function () {
-    var itens = [];
+    var l = [];
     [].forEach.call(document.querySelectorAll('.chk'), function (el) {
       var fu = r.funcs[+el.dataset.n], pid = el.querySelector('.chk-os').value, on = el.querySelector('[data-a].on');
-      if (pid) itens.push({ f: fu.id, nome: fu.nome, pid: pid, area: on ? on.dataset.a : 'producao' });
+      if (pid) l.push({ f: fu.id, nome: fu.nome, pid: pid, area: on ? on.dataset.a : 'producao' });
     });
-    if (!confirm(itens.length ? 'Salvar? As OS/áreas sem ninguém hoje serão pausadas.' : 'Ninguém em obra hoje? Todas as produções e montagens serão pausadas.')) return;
-    chama('checklistSalvar', { itens: itens }, function (x) { if (x.erp) aviso(x.erp, true, 8000); else aviso('Salvo'); checklistTela(); });
+    if (md.m === 'plano') return chkEnviar('checklistPerg', { per: md.per, resp: 'sim', hora: md.hora, itens: l });
+    if (!confirm(md.m === 'alt' ? 'Confirmar a alteração? Quem saiu da OS/área é pausado; quem entrou dá play.' :
+      l.length ? 'Salvar? As OS/áreas sem ninguém hoje serão pausadas.' : 'Ninguém em obra hoje? Todas as produções e montagens serão pausadas.')) return;
+    chkEnviar('checklistSalvar', md.m === 'alt' ? { itens: l, modo: 'alt', alt: md.i } : { itens: l });
   };
 }
 function situacao(es) { // [texto, rodando]
