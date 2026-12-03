@@ -1090,7 +1090,7 @@ function agenda() {
   ler('clientes', {}, function (r) { guardar('sm_clis', r.clientes || []); if (S.tela === 'agenda') agendaDesenhar(); });
 }
 function agendaDesenhar() {
-  var l = guardado('sm_clis') || [], fs = [['', 'Todas'], ['projeto', 'Projeto'], ['producao', 'Produção'], ['montagem', 'Montagem']], mes = calDia(CAL.y, CAL.m, 1).slice(0, 8);
+  var l = guardado('sm_clis') || [], fs = [['', 'Todas'], ['projeto', 'Projeto'], ['producao', 'Fabricação'], ['montagem', 'Montagem']], mes = calDia(CAL.y, CAL.m, 1).slice(0, 8);
   var h = '<div class="box cal"><div class="cal-k">' + fs.map(function (f) { return '<button data-ck="' + f[0] + '" class="' + (CAL.k === f[0] ? 'on' : '') + '" style="--c:' + (ETC[f[0]] || '#14304f') + '">' + f[1] + '</button>'; }).join('') + '</div>' +
     calGrade(function (d) { var o = calObras(l, d, CAL.k), es = {}; o.forEach(function (x) { x.es.forEach(function (e) { es[e.k] = 1; }); }); return { bg: o.length > 1 ? '#fde68a' : o.length ? '#dbeafe' : '', cor: '#1f2328', n: o.length > 1 ? o.length : 0, pts: Object.keys(es).map(function (k) { return ETC[k]; }) }; }) +
     '<div class="cal-i">Amarelo = 2 ou mais obras no mesmo dia. Toque no dia para ver.</div>' +
@@ -1157,7 +1157,7 @@ function clisDesenhar(l) {
 function dias(n) { return n + (Number(n) === 1 ? ' dia' : ' dias'); }
 // 03/12 CHECKLIST DO DIA: quem vai em qual OS (produção/montagem). OS/área sem ninguém = pausa, hoje não conta.
 // Depois: "vai ter alteração?" (manhã; tarde 13h). Sim = hora + marcar já ou depois; na hora = confirmar (modo alt: quem saiu só pausa).
-var CHK = { r: null, modo: { m: 'dia' } }, CHK_AR = { producao: 'Produção', montagem: 'Montagem' };
+var CHK = { r: null, modo: { m: 'dia' } }, CHK_AR = { producao: 'Fabricação', montagem: 'Montagem' };
 function checklistTela() {
   S.tela = 'chk'; cab('Checklist do dia', true, false);
   $('#app').innerHTML = '<div class="vazio">Carregando…</div>';
@@ -1167,7 +1167,7 @@ function chkOsNome(pid) { var o = (CHK.r.obras || []).filter(function (x) { retu
 function chkResumo(l) { return l.length ? '<ul style="margin:6px 0;padding-left:18px">' + l.map(function (i) { return '<li><b>' + esc(i.nome) + '</b> → ' + esc(chkOsNome(i.pid)) + ' · ' + CHK_AR[i.area] + '</li>'; }).join('') + '</ul>' : '<div class="info">Ninguém em obra.</div>'; }
 function chkPerg(per, quando) {
   var d = new Date(Date.now() + 3600e3), hh = ('0' + d.getHours()).slice(-2) + ':00';
-  return '<div class="chk-q" data-per="' + per + '"><b>Vai ter alteração no cronograma ' + quando + '?</b><div class="info">Alguém muda de OS, de produção ou de montagem.</div>' +
+  return '<div class="chk-q" data-per="' + per + '"><b>Vai ter alteração no cronograma ' + quando + '?</b><div class="info">Alguém muda de OS, de fabricação ou de montagem.</div>' +
     '<div class="g2" style="margin-top:6px"><button class="bt o" data-r="' + (per === 'extra' ? 'fechar">Fechar' : 'nao">Não') + '</button><button class="bt o" data-r="sim">Sim</button></div>' +
     '<div class="chk-sim" style="display:none;margin-top:6px"><div class="info">A partir de que horas?</div><input type="time" value="' + hh + '" style="width:100%">' +
     '<div class="g2" style="margin-top:6px"><button class="bt" data-r="ja">Marcar agora</button><button class="bt o" data-r="depois">Marcar depois</button></div></div></div>';
@@ -1224,7 +1224,7 @@ function chkForm(itens) {
     var m = mapa[fu.id] || {};
     return '<div class="box chk" data-n="' + n + '" style="margin-bottom:8px"><b>' + esc(fu.nome) + '</b>' +
       '<select class="chk-os" style="margin-top:6px">' + opOs + '</select>' +
-      '<div class="g2 chk-ar" style="margin-top:6px"><button class="bt o' + (m.area !== 'montagem' ? ' on' : '') + '" data-a="producao">Produção</button><button class="bt o' + (m.area === 'montagem' ? ' on' : '') + '" data-a="montagem">Montagem</button></div></div>';
+      '<div class="g2 chk-ar" style="margin-top:6px"><button class="bt o' + (m.area !== 'montagem' ? ' on' : '') + '" data-a="producao">Fabricação</button><button class="bt o' + (m.area === 'montagem' ? ' on' : '') + '" data-a="montagem">Montagem</button></div></div>';
   }).join('');
   h += '<button class="bt" id="chk-s" style="margin-top:6px">' + (md.m === 'alt' ? 'Confirmar alteração e dar play/pausa' : md.m === 'plano' ? 'Agendar alteração para ' + esc(md.hora) : 'Salvar e dar play/pausa') + '</button>' +
     (md.m === 'dia' ? '' : '<button class="bt o" id="chk-cx" style="margin-top:6px">Cancelar</button>');
