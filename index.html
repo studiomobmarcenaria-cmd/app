@@ -1072,7 +1072,7 @@ function calObra(c) {
   [].forEach.call(el.querySelectorAll('[data-cs2]'), function (b) { b.onclick = function () {
     if (b.dataset.cs2 === 'n') { CAL.mud = {}; calObra(c); return; }
     chama('etapaDias', { pid: c.pid, dias: calMuds() }, function (r) {
-      CAL.mud = {}; etapasNovas(c, r.etapas); aviso('Dias salvos');
+      CAL.mud = {}; etapasNovas(c, r.etapas); if (r.erp) aviso(r.erp, true, 6000); else aviso('Dias salvos');
     });
   }; });
 }
@@ -1237,7 +1237,7 @@ function ligarEtapas(c) {
     b.onclick = function () {
       var pausar = b.textContent.indexOf('Pausar') >= 0;
       if (pausar && !confirm('Pausar esta etapa?')) return;
-      chama('etapa', { pid: c.pid, k: b.dataset.k }, function (r) { etapasNovas(c, r.etapas); aviso('Salvo'); });
+      chama('etapa', { pid: c.pid, k: b.dataset.k }, function (r) { etapasNovas(c, r.etapas); if (r.erp) aviso(r.erp, true, 6000); else aviso('Salvo'); });
     };
   });
 }

@@ -144,6 +144,17 @@ function cenCfg(el) {
     '<label>Sobra mínima para guardar (mm)</label><div class="g2"><input id="cc-c" inputmode="decimal" value="' + esc(m[0]) + '"><input id="cc-l" inputmode="decimal" value="' + esc(m[1]) + '"></div>' +
     '<div class="info">' + (c.definida ? 'Vale em todos os computadores.' : 'Ao salvar, passa a valer em todos os computadores (hoje cada um usa a sua).') + '</div></div><button class="bt" id="cc-s">Salvar</button>';
   $('#cc-s').onclick = function () { chama('centralCfg', { ativo: $('#cc-a').value === '1', minimo: $('#cc-c').value + ' x ' + $('#cc-l').value }, function (r) { CEN.d.cfg = r.cfg; cenDes(); aviso('Salvo'); }); };
+  // 03/12: conta do ERP para enviar as etapas (só sócio). A senha vai direto ao ERP e não fica guardada.
+  if (!S.adm) return;
+  var ce = c.erp || {}, bx = document.createElement('div');
+  bx.innerHTML = '<div class="box" style="margin-top:14px"><label style="margin-top:0">ERP (etapas do calendário)</label>' + ['oficial', 'teste'].map(function (b) {
+    return '<div class="info">' + (b === 'oficial' ? 'Oficial' : 'Teste') + ': ' + (ce[b] ? esc(ce[b]) + ' <button class="bt x" data-erps="' + b + '" style="padding:4px 10px">Desconectar</button>' : 'não conectado') + '</div>';
+  }).join('') + '<select id="ce-b"><option value="oficial">Oficial</option><option value="teste">Teste</option></select><input id="ce-e" type="email" placeholder="E-mail do ERP" autocomplete="off">' +
+    '<input id="ce-p" type="password" placeholder="Senha do ERP" autocomplete="new-password"><button class="bt" id="ce-c">Conectar</button></div>';
+  el.appendChild(bx);
+  var fim = function (r) { CEN.d.cfg.erp = r.erp; cenDes(); aviso('Salvo'); };
+  $('#ce-c').onclick = function () { var p = $('#ce-p').value; $('#ce-p').value = ''; chama('erpConectar', { banco: $('#ce-b').value, email: $('#ce-e').value, senha: p }, fim); };
+  [].forEach.call(bx.querySelectorAll('[data-erps]'), function (x) { x.onclick = function () { if (confirm('Desconectar o ERP ' + x.dataset.erps + '?')) chama('erpConectar', { banco: x.dataset.erps, sair: 1 }, fim); }; });
 }
 // ---- OS do dossiê
 document.addEventListener('click', function (e) {
