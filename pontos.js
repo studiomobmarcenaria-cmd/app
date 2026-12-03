@@ -1,0 +1,172 @@
+// Studio Mob - PONTOS elétricos, hidráulicos, gás e ar (dossiê, etapa 3): vista da parede (por dentro) em escala.
+// amb/<k>/pt/<id>: w parede · mod modelo · tipo rótulo · t,y = centro arrastado (aprox.) · r/rv referência · d distância · z altura (do centro) · larg, alt
+// Fina: fd, fz, fr, frv, flarg, falt. Alturas nascem em branco (quem mede é o técnico). t cresce do início da parede.
+// Referência: 's' início · 'f' fim · 'ab|id|0/1|p/n' borda de porta/janela · 'ob|id|0/1|p/n' recuo/coluna · 'pt|id||p/n' centro de outro ponto (p = para o fim da parede)
+var PTC = { ele: ['Elétrica', '#d97706'], agua: ['Água', '#0284c7'], esg: ['Esgoto', '#57606a'], gas: ['Gás', '#ca8a04'], ar: ['Ar', '#059669'], out: ['Outro', '#7c3aed'] };
+// id: [rótulo, grupo, largura/Ø, altura (0 = redondo)] — tamanhos são só o padrão, dá para mudar em cada ponto
+var PTM = {
+  tom: ['Tomada 4x2', 'ele', 75, 120], tomh: ['Tomada 4x2 deitada', 'ele', 120, 75], tomd: ['Tomada 4x4', 'ele', 120, 120], int: ['Interruptor', 'ele', 75, 120], it: ['Interruptor + tomada', 'ele', 75, 120],
+  cx: ['Recorte 55×75', 'ele', 55, 75], fio: ['Saída de fio', 'ele', 61, 0], luz: ['Arandela / luz', 'ele', 61, 0], rede: ['TV / internet', 'ele', 75, 120], qd: ['Quadro elétrico', 'ele', 350, 450],
+  af: ['Água fria', 'agua', 25, 0], aq: ['Água quente', 'agua', 25, 0], reg: ['Registro', 'agua', 61, 0], obl: ['Oblongo 61×150', 'agua', 61, 150], filt: ['Filtro / purificador', 'agua', 25, 0],
+  e40: ['Esgoto Ø 40', 'esg', 40, 0], e50: ['Esgoto Ø 50', 'esg', 50, 0], e100: ['Esgoto Ø 100', 'esg', 100, 0],
+  gas: ['Gás', 'gas', 25, 0], ars: ['Split (infra)', 'ar', 150, 100], dre: ['Dreno', 'ar', 25, 0], exa: ['Exaustão / coifa', 'ar', 150, 0],
+  ret: ['Retângulo', 'out', 100, 100], red: ['Redondo', 'out', 61, 0] };
+function ptMod(o) { return PTM[o.mod] || PTM.ret; }
+function ptCor(o) { return o.mod === 'aq' ? '#dc2626' : PTC[ptMod(o)[1]][1]; }
+function ptLista(k, m, wid) { var l = plAmb(k).pt || {}; return dsVivos(l).filter(function (i) { return (!wid || l[i].w === wid) && l[i].mod && (m === 'f' ? !l[i].foff : !l[i].fonly); }); }
+function ptRef(o, m) { return m === 'f' && o.fr ? o.fr : o.r || 's'; }
+function ptRv(o, m) { return m === 'f' && o.frv ? o.frv : o.rv || 'p'; }
+function ptMed(o, c, m) { if (m === 'f') { if (plTem(o['f' + c])) return Number(o['f' + c]); if (c === 'd' ? o.fr : o.frv) return null; } return plTem(o[c]) ? Number(o[c]) : null; }
+function ptSin(r) { return r === 's' ? 1 : r === 'f' ? -1 : r.slice(-1) === 'n' ? -1 : 1; }
+function ptFaixa(r, w) { var ts = r.pol.map(function (p) { return (p[0] - w.a[0]) * Math.cos(w.d) + (p[1] - w.a[1]) * Math.sin(w.d); }); return [Math.min.apply(0, ts), Math.max.apply(0, ts)]; }
+function ptRefT(k, m, g, w, r, n) { // onde está a linha de referência
+  if (r === 's') return 0; if (r === 'f') return w.L; var q = r.split('|'), a = plAmb(k), o = (a[q[0]] || {})[q[1]]; if (!o || o.apagado || (m === 'f' ? o.foff : o.fonly) || n > 8) return null;
+  if (q[0] === 'ab') { if (o.w !== w.id) return null; var p = plPos(o, w, m); return p[0] + (q[2] === '1' ? p[1] : 0); }
+  if (q[0] === 'ob') { var b = plOb(q[1], o, m, g); return b ? ptFaixa(b, w)[q[2] === '1' ? 1 : 0] : null; }
+  if (q[0] === 'pt') { if (o.w !== w.id) return null; var z = ptPos(k, m, g, q[1], n + 1); return z && z.t; }
+  return null;
+}
+function ptH(k, m, w, t) { var ha = plAlt(k, m, w.a[0], w.a[1]), hb = plAlt(k, m, w.b[0], w.b[1]); return ha + (hb - ha) * t / (w.L || 1); }
+function ptPos(k, m, g, id, n) {
+  var o = (plAmb(k).pt || {})[id], w = o && plPar(g, o.w); if (!w) return null; var M = ptMod(o), arr = PL.arr && PL.arr.id === id ? PL.arr : o, r = { id: id, o: o, w: w, M: M, red: !M[3] };
+  r.larg = plN(o, 'larg', m) || M[2]; r.alt = r.red ? r.larg : plN(o, 'alt', m) || M[3]; r.d = ptMed(o, 'd', m); r.z = ptMed(o, 'z', m); r.ref = ptRef(o, m); r.rt = ptRefT(k, m, g, w, r.ref, n || 0);
+  r.t = r.d != null && r.rt != null ? r.rt + ptSin(r.ref) * r.d : Number(arr.t) || 0; var h = ptH(k, m, w, r.t);
+  r.y = r.z != null ? (ptRv(o, m) === 't' ? h - r.z : r.z) : Number(arr.y) || 0; r.h = h; return r;
+}
+function ptTodos(k, m, g, wid) { return ptLista(k, m, wid).map(function (i) { return ptPos(k, m, g, i); }).filter(Boolean); }
+function ptFalta(k, m, wid) { return ptLista(k, m, wid).filter(function (i) { var o = plAmb(k).pt[i]; return m === 'f' ? !plTem(o.fd) || !plTem(o.fz) : !plTem(o.d) || !plTem(o.z); }).length; }
+function ptNome(o) { return (o.nome ? o.nome + ' · ' : '') + ptMod(o)[0]; }
+
+// ---------------------------------------------------------------- vista da parede
+function ptLado(t, w, g) { return g.hor ? t : w.L - t; } // da esquerda de quem olha por dentro
+function ptAbre(wid) { if (PL.d3) pl3dFecha(); PL.ev = wid; PL.sel = null; PL.campo = 0; PL.txt = ''; PL.zo = 1; PL.ox = PL.oy = 0; PL.novoPt = ''; PL.refN = 0; plDes(); }
+function ptSvg(g, W, H) {
+  var w = plPar(g, PL.ev), m = PL.modo, k = PL.k; if (!w) return '';
+  var hm = Math.max(ptH(k, m, w, 0), ptH(k, m, w, w.L)), M = 30, esc0 = Math.min((W - 2 * M) / w.L, (H - 2 * M) / hm), e = esc0 * (PL.zo || 1), s = PL.sel && PL.sel[0] === 'pt' && ptPos(k, m, g, PL.sel[1]);
+  var cx = w.L / 2 + (PL.ox || 0), cy = hm / 2 + (PL.oy || 0); PL.ve = { k: e, X: function (t) { return W / 2 + (ptLado(t, w, g) - cx) * e; }, Y: function (z) { return H / 2 - (z - cy) * e; }, it: function (x) { var l = (x - W / 2) / e + cx; return g.hor ? l : w.L - l; }, iz: function (y) { return (H / 2 - y) / e + cy; } };
+  var X = PL.ve.X, Y = PL.ve.Y, h = '', ret = function (t0, t1, z0, z1, ex) { var a = Math.min(X(t0), X(t1)); return '<rect x="' + a.toFixed(1) + '" y="' + Y(z1).toFixed(1) + '" width="' + Math.abs(X(t1) - X(t0)).toFixed(1) + '" height="' + Math.max(0, Y(z0) - Y(z1)).toFixed(1) + '" ' + ex + '/>'; };
+  var lin = function (a, b, c, d, ex) { return '<line x1="' + a.toFixed(1) + '" y1="' + b.toFixed(1) + '" x2="' + c.toFixed(1) + '" y2="' + d.toFixed(1) + '" ' + ex + '/>'; }, tx = function (x, y, t, cor, sz, an) { return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (an || 'middle') + '" dominant-baseline="central" font-size="' + (sz || 11) + '" font-weight="700" fill="' + cor + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + esc(t) + '</text>'; };
+  h += '<polygon points="' + [[0, 0], [w.L, 0], [w.L, ptH(k, m, w, w.L)], [0, ptH(k, m, w, 0)]].map(function (p) { return X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1); }).join(' ') + '" fill="#fff" stroke="#14304f" stroke-width="2"/>';
+  plAbs(k, w.id, m).forEach(function (x) { var p = plPos(x.o, w, m), pe = x.o.tipo === 'janela' ? plN(x.o, 'peit', m) : 0, al = plN(x.o, 'alt', m); if (pe == null) pe = 1000; if (al == null) al = x.o.tipo === 'janela' ? 1100 : 2100; var so = PL.sel && PL.sel[1] === x.id; h += ret(p[0], p[0] + p[1], pe, pe + al, 'fill="' + (so ? '#ede9fe' : x.o.tipo === 'janela' ? '#dbeafe' : '#f1f5f9') + '" stroke="' + (so ? '#7c3aed' : '#94a3b8') + '"');
+    if (so) { var fi = plAbRef(x.o, m) === 'f'; if (plPode()) [0, w.L].forEach(function (c) { h += '<circle cx="' + X(c).toFixed(1) + '" cy="' + Y(pe + al / 2).toFixed(1) + '" r="9" fill="' + ((c > 0) === fi ? '#db2777' : '#fff') + '" stroke="#db2777" stroke-width="2.5"/>'; }); var r0 = fi ? w.L : 0, r1 = fi ? p[0] + p[1] : p[0], ym = Y(pe + al / 2), dd = plN(x.o, 'dist', m), ll = plN(x.o, 'larg', m); h += lin(X(r0), ym, X(r1), ym, 'stroke="#db2777" stroke-width="1.5"') + tx((X(r0) + X(r1)) / 2, ym + 11, (dd == null ? '≈' : '') + mm(Math.round(Math.abs(r1 - r0))), '#db2777', 12) + tx(X(p[0] + p[1] / 2), Y(pe + al) + 12, (ll == null ? '≈' : '') + mm(p[1]), '#7c3aed', 12); } });
+  plObs(k, m, g).forEach(function (r) { if (r.tipo === 'viga' || r.w.id !== w.id) return; var f = ptFaixa(r, w), b = r.tipo === 'recuo' ? r.base : 0; h += ret(f[0], f[1], b, r.tipo === 'recuo' ? b + r.alt : r.alt || ptH(k, m, w, f[0]), 'fill="#e5e7eb88" stroke="#94a3b8" stroke-dasharray="4 3"'); });
+  var t = plAmb(k).tec || {}; if (w.w.rp) h += ret(0, w.L, 0, Number(w.w.rph) || Number(t.rp_h) || 100, 'fill="#92400e33"');
+  h += tx(W / 2, Math.min(H - 10, Y(0) + 16), 'Parede ' + w.nome + ' · ' + mm(Math.round(w.L)), '#14304f', 12);
+  if (PL.refN) ptRefs(g, w).forEach(function (r) { h += lin(X(r.t), 0, X(r.t), H, 'stroke="#db2777" stroke-width="2" stroke-dasharray="6 4"'); });
+  ptTodos(k, m, g, w.id).sort(function (a) { return s && a.id === s.id ? 1 : -1; }).forEach(function (p) {
+    var on = s && s.id === p.id, cor = on ? '#7c3aed' : ptCor(p.o), ok = m === 'f' ? plTem(p.o.fd) && plTem(p.o.fz) : p.d != null && p.z != null, x = X(p.t), y = Y(p.y), st = 'fill="' + cor + (on ? '55' : '33') + '" stroke="' + cor + '" stroke-width="1.5"' + (ok ? '' : ' stroke-dasharray="3 2"');
+    if (p.red) h += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (p.larg * e / 2).toFixed(1) + '" ' + st + '/>'; else h += p.o.mod === 'obl' ? ret(p.t - p.larg / 2, p.t + p.larg / 2, p.y - p.alt / 2, p.y + p.alt / 2, 'rx="' + (p.larg * e / 2).toFixed(1) + '" ' + st) : ret(p.t - p.larg / 2, p.t + p.larg / 2, p.y - p.alt / 2, p.y + p.alt / 2, st);
+    h += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2" fill="' + cor + '"/>';
+    if (!on) h += tx(x, y - p.alt * e / 2 - 8, p.o.nome || p.M[0], cor, 9);
+  });
+  if (s && s.w.id === w.id) { // cotas do centro
+    var y2 = Y(s.y), x2 = X(s.t);
+    if (s.rt != null && !PL.refN) { h += lin(X(s.rt), y2, x2, y2, 'stroke="#db2777" stroke-width="1.5"') + lin(X(s.rt), y2 - 12, X(s.rt), y2 + 12, 'stroke="#db2777" stroke-width="2"') + tx((X(s.rt) + x2) / 2, y2 + 11, (s.d == null ? '≈' : '') + mm(Math.round(Math.abs(s.t - s.rt))), '#db2777', 12); }
+    var tt = ptRv(s.o, m) === 't', z0 = tt ? s.h : 0; h += lin(x2, Y(z0), x2, y2, 'stroke="#db2777" stroke-width="1.5"') + tx(x2 + 8, (Y(z0) + y2) / 2, (s.z == null ? '≈' : '') + mm(Math.round(tt ? s.h - s.y : s.y)), '#db2777', 12, 'start');
+  }
+  return '<svg id="pl-s" viewBox="0 0 ' + W + ' ' + H + '">' + h + '</svg>';
+}
+// linhas que podem ser referência para o ponto marcado
+function ptRefs(g, w) {
+  var k = PL.k, m = PL.modo, me = PL.sel && PL.sel[1], l = [{ r: 's', t: 0 }, { r: 'f', t: w.L }], add = function (r, t) { if (t != null && t > -1 && t < w.L + 1) l.push({ r: r, t: t }); };
+  plAbs(k, w.id, m).forEach(function (x) { var p = plPos(x.o, w, m); add('ab|' + x.id + '|0|', p[0]); add('ab|' + x.id + '|1|', p[0] + p[1]); });
+  plObs(k, m, g).forEach(function (r) { if (r.tipo === 'viga' || r.w.id !== w.id) return; var f = ptFaixa(r, w); add('ob|' + r.id + '|0|', f[0]); add('ob|' + r.id + '|1|', f[1]); });
+  var liga = function (id, n) { if (id === me) return true; var o = plAmb(k).pt[id], q = n < 9 && o ? [o.r, o.fr] : []; return q.some(function (r) { r = (r || '').split('|'); return r[0] === 'pt' && liga(r[1], n + 1); }); }; // não deixa dar volta
+  ptTodos(k, m, g, w.id).forEach(function (p) { if (!liga(p.id, 0)) add('pt|' + p.id + '||', p.t); });
+  return l;
+}
+function ptToca(px, py) {
+  var g = PL.geo, v = PL.ve, w = plPar(g, PL.ev), t = v.it(px), z = v.iz(py);
+  if (PL.refN) {
+    var b = null; ptRefs(g, w).forEach(function (r) { var d = Math.abs(v.X(r.t) - px); if (d < 28 && (!b || d < b.d)) b = { d: d, r: r }; }); if (!b) return;
+    var id = PL.sel[1], o = plAmb(PL.k).pt[id], f = PL.modo === 'f', p = ptPos(PL.k, PL.modo, g, id), r = b.r.r; if (r !== 's' && r !== 'f') r += p.t < b.r.t ? 'n' : 'p';
+    if (S.adm || o.fonly) plSet(['pt', id, 't'], Math.round(p.t)); // fica onde estava até medir
+    if (f && !o.fonly) plSet(['pt', id, 'fr'], r); else { plSet(['pt', id, 'r'], r); if (plTem(o.d)) plSet(['pt', id, 'd'], null); }
+    if (plTem(o.fd)) plSet(['pt', id, 'fd'], null); PL.refN = 0; PL.campo = 0; PL.txt = ''; plDes(); return;
+  }
+  if (PL.novoPt) { if (PL.novoPt !== '?' && !PTC[PL.novoPt.slice(1)]) ptNovo(PL.novoPt, t, z); return; }
+  if (PL.sel && PL.sel[0] === 'ab' && plPode()) { var e0 = Math.abs(v.X(0) - px), e1 = Math.abs(v.X(w.L) - px); if (Math.min(e0, e1) < 22) { plAbRefPoe(PL.sel[1], e0 < e1 ? 's' : 'f'); return; } }
+  var h = ptPega(px, py), ab = h ? null : plAbs(PL.k, w.id, PL.modo).filter(function (x) { var p = plPos(x.o, w, PL.modo), pe = x.o.tipo === 'janela' ? plN(x.o, 'peit', PL.modo) : 0, al = plN(x.o, 'alt', PL.modo); if (pe == null) pe = 1000; if (al == null) al = x.o.tipo === 'janela' ? 1100 : 2100; return t >= p[0] && t <= p[0] + p[1] && z >= pe && z <= pe + al; })[0]; PL.sel = h ? ['pt', h.id] : ab ? ['ab', ab.id] : null; PL.campo = 0; PL.txt = ''; plDes();
+}
+function ptPega(px, py) { var v = PL.ve, b = null; ptTodos(PL.k, PL.modo, PL.geo, PL.ev).forEach(function (p) { var dx = Math.max(0, Math.abs(v.X(p.t) - px) - p.larg * v.k / 2), dy = Math.max(0, Math.abs(v.Y(p.y) - py) - p.alt * v.k / 2), d = Math.hypot(dx, dy); if (d < 20) { var c = Math.hypot(v.X(p.t) - px, v.Y(p.y) - py); if (!b || c < b.c) b = { c: c, id: p.id, o: p.o }; } }); return b; }
+function ptNovo(mod, t, z) {
+  var g = PL.geo, w = plPar(g, PL.ev), id = dsId('t'), M = PTM[mod]; t = Math.max(0, Math.min(w.L, t)); z = Math.max(0, Math.min(ptH(PL.k, PL.modo, w, t), z));
+  if (PL.modo === 'f') plSet(['pt', id, 'fonly'], true);
+  plSet(['pt', id, 'w'], w.id); plSet(['pt', id, 'mod'], mod); plSet(['pt', id, 'tipo'], M[0]); plSet(['pt', id, 't'], Math.round(t)); plSet(['pt', id, 'y'], Math.round(z)); plSet(['pt', id, 'r'], t <= w.L / 2 ? 's' : 'f');
+  PL.novoPt = ''; PL.sel = ['pt', id]; PL.campo = 0; PL.txt = ''; plDes();
+}
+function ptCampos() {
+  var id = PL.sel[1], o = (plAmb(PL.k).pt || {})[id]; if (!o) return []; var f = PL.modo === 'f', F = function (c) { return f ? 'f' + c : c; }, r = ptRef(o, PL.modo).split('|'), g = PL.geo, a = plAmb(PL.k), x = r.length > 1 && (a[r[0]] || {})[r[1]];
+  var de = r[0] === 's' || r[0] === 'f' ? 'Da ' + ((r[0] === 's') === g.hor ? 'esquerda' : 'direita') : r[0] === 'ab' ? 'Da ' + ({ porta: 'porta', janela: 'janela' }[x && x.tipo] || 'borda do vão') : r[0] === 'ob' ? (x && x.tipo === 'recuo' ? 'Do recuo' : 'Da coluna') : 'Do ponto';
+  var l = [[de, 'd'], [ptRv(o, PL.modo) === 't' ? 'Do teto' : 'Altura do piso', 'z'], [ptMod(o)[3] ? 'Largura' : 'Diâmetro', 'larg']]; if (ptMod(o)[3]) l.push(['Altura peça', 'alt']);
+  return l.map(function (q) { var v = o[F(q[1])]; return [q[0], ['pt', id, F(q[1])], v, null, q[1] === 'larg' ? plN(o, 'larg', PL.modo) || ptMod(o)[2] : q[1] === 'alt' ? plN(o, 'alt', PL.modo) || ptMod(o)[3] : null]; });
+}
+function ptPainel(B) { // devolve [info, aviso] e põe os botões
+  var k = PL.k, m = PL.modo, g = PL.geo, w = plPar(g, PL.ev), pode = plPode(), s = PL.sel;
+  if (s && s[0] === 'pt') {
+    var o = plAmb(k).pt[s[1]], p = ptPos(k, m, g, s[1]), av = ''; if (!p) return ['', ''];
+    if (p.t - p.larg / 2 < -1 || p.t + p.larg / 2 > p.w.L + 1) av = 'Passa da parede'; else if (p.y - p.alt / 2 < -1 || p.y + p.alt / 2 > p.h + 1) av = 'Passa do piso ou do teto'; else if (plAbs(k, p.w.id, m).some(function (x) { var q = plPos(x.o, p.w, m), pe = x.o.tipo === 'janela' ? plN(x.o, 'peit', m) : 0, al = plN(x.o, 'alt', m); return pe != null && al != null && p.t > q[0] && p.t < q[0] + q[1] && p.y > pe && p.y < pe + al; })) av = 'Está em cima de uma abertura';
+    if (PL.d3) B('ptver', 'Ver na parede', 'on');
+    else if (pode) { B('ptref', 'Mudar referência'); B('ptrv', ptRv(o, m) === 't' ? 'Medir do piso' : 'Medir do teto'); B('ptig', '+ Igual'); if (plDono(o)) B('pttroca', 'Trocar modelo'); }
+    B('fotosPt', 'Fotos (' + plFotosL('pin', s[1]).length + ')'); if (pode && plDono(o)) B('ptnome', 'Nome'); if (pode) B('apaga', 'Apagar', 'x'); B('solta', 'Fechar');
+    var ini = m === 'f' && !o.fonly && (plTem(o.d) || plTem(o.z)) ? ' · inicial ' + [o.d, o.z].map(function (v) { return plTem(v) ? mm(v) : '—'; }).join(' / ') : ''; return [esc(ptNome(o)) + ' · medidas do centro' + ini, av];
+  }
+  B('evx', '‹ Planta'); if (pode) { B('pt', '+ Ponto', 'on'); B('porta', '+ Porta'); B('janela', '+ Janela'); B('vao', '+ Vão'); } B('evant', 'Parede ‹'); B('evprox', 'Parede ›'); B('zoom', 'Zoom ' + (PL.zo || 1) + '×'); B('evcopia', 'Lista');
+  var n = ptLista(k, m, w.id).length, fa = ptFalta(k, m, w.id); return [n ? n + (n > 1 ? ' pontos' : ' ponto') + (fa ? ' · falta medir ' + fa : ' · todos medidos') : 'Vista por dentro · nenhum ponto nesta parede', ''];
+}
+function ptEscolha() { // passo 1: grupo; passo 2: modelo; passo 3: tocar
+  var n = PL.novoPt, gr = n === '?' ? '' : n.slice(1), h = '';
+  if (n === '?') h = Object.keys(PTC).map(function (c) { return '<button class="pl-b" data-pb="ptg_' + c + '" style="border-color:' + PTC[c][1] + ';color:' + PTC[c][1] + '">' + PTC[c][0] + '</button>'; }).join('');
+  else if (PTC[gr] && n[0] === '?') h = Object.keys(PTM).filter(function (i) { return PTM[i][1] === gr; }).map(function (i) { return '<button class="pl-b" data-pb="ptm_' + i + '">' + PTM[i][0] + '</button>'; }).join('');
+  return '<div class="pl-i">' + (h ? (n === '?' ? 'Que ponto é?' : 'Modelo') : 'Toque na parede onde fica: <b>' + PTM[n][0] + '</b>. Depois pode arrastar.') + '</div><div class="pl-l" style="flex-wrap:wrap">' + h + '<button class="pl-b" data-pb="semPt">Cancelar</button></div>';
+}
+function ptAcao(b) { // true = tratou
+  var g = PL.geo, s = PL.sel, f = PL.modo === 'f', o = s && s[0] === 'pt' && (plAmb(PL.k).pt || {})[s[1]], i = g.ws.findIndex(function (w) { return w.id === PL.ev; });
+  if (b === 'pontos') { ptAbre(s[1]); return true; }
+  if (b === 'ptver') { var id = s[1]; ptAbre(o.w); PL.sel = ['pt', id]; plDes(); return true; }
+  if (b === 'evx') { var w = PL.ev; PL.ev = null; PL.sel = ['par', w]; PL.campo = 0; }
+  else if (b === 'evant' || b === 'evprox') { ptAbre(g.ws[(i + (b === 'evprox' ? 1 : g.ws.length - 1)) % g.ws.length].id); return true; }
+  else if (b === 'zoom') { PL.zo = PL.zo === 1 ? 2 : PL.zo === 2 ? 4 : 1; if (PL.zo === 1) PL.ox = PL.oy = 0; }
+  else if (b === 'evcopia') { ptTabela(); return true; }
+  else if (b === 'pt') { PL.sel = null; PL.troca = ''; PL.novoPt = '?'; }
+  else if (b === 'pttroca') { PL.troca = s[1]; PL.novoPt = '?'; }
+  else if (b.indexOf('ptg_') === 0) PL.novoPt = '?' + b.slice(4);
+  else if (b.indexOf('ptm_') === 0 && PL.troca) { var tr = plAmb(PL.k).pt[PL.troca], md = b.slice(4); plSet(['pt', PL.troca, 'mod'], md); plSet(['pt', PL.troca, 'tipo'], PTM[md][0]); ['larg', 'alt', 'flarg', 'falt'].forEach(function (c) { if (plTem(tr[c]) && (S.adm || c[0] === 'f')) plSet(['pt', PL.troca, c], null); }); PL.troca = ''; PL.novoPt = ''; PL.campo = 0; PL.txt = ''; }
+  else if (b.indexOf('ptm_') === 0) PL.novoPt = b.slice(4);
+  else if (b === 'semPt') PL.novoPt = PL.troca = '';
+  else if (b === 'ptref') PL.refN = 1;
+  else if (b === 'ptrv') { var nv = ptRv(o, PL.modo) === 't' ? 'p' : 't'; if (f && !o.fonly) plSet(['pt', s[1], 'frv'], nv); else { plSet(['pt', s[1], 'rv'], nv); if (plTem(o.z)) plSet(['pt', s[1], 'z'], null); } if (plTem(o.fz)) plSet(['pt', s[1], 'fz'], null); PL.campo = 1; PL.txt = ''; }
+  else if (b === 'ptig') { var p = ptPos(PL.k, PL.modo, g, s[1]), tam = [plN(o, 'larg', PL.modo), plN(o, 'alt', PL.modo)]; ptNovo(o.mod, p.t + (p.t + p.larg * 2.5 < p.w.L ? 1 : -1) * p.larg * 1.5, p.y); ['larg', 'alt'].forEach(function (c, q) { if (tam[q] != null) plSet(['pt', PL.sel[1], f ? 'f' + c : c], tam[q]); }); }
+  else if (b === 'ptnome') { var nn = prompt('Nome do ponto (ex.: geladeira)', o.nome || ''); if (nn != null) plSet(['pt', s[1], 'nome'], nn.trim().slice(0, 100) || null); }
+  else if (b === 'fotosPt') { plFotos('pin', s[1]); return true; }
+  else return false;
+  plDes(); return true;
+}
+// lista dos pontos da parede
+function ptTabela() {
+  var g = PL.geo, w = plPar(g, PL.ev), sel = PL.sel, e = document.createElement('div'); e.id = 'pl-fo'; e.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--fd);overflow:auto;padding:14px';
+  e.innerHTML = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><b style="flex:1;font-size:17px">Pontos da parede ' + w.nome + '</b><button class="pl-b" id="pf-x">✕ Fechar</button></div>' + (ptTodos(PL.k, PL.modo, g, w.id).map(function (p) { PL.sel = ['pt', p.id]; var c = ptCampos(); return '<div class="box" data-pi="' + p.id + '" style="padding:10px;margin-bottom:8px;border-left:5px solid ' + ptCor(p.o) + '"><b>' + esc(ptNome(p.o)) + '</b><br>' + c[0][0] + ' ' + (p.d == null ? '—' : mm(p.d)) + ' · ' + c[1][0].toLowerCase() + ' ' + (p.z == null ? '—' : mm(p.z)) + ' · ' + (p.red ? 'Ø ' + mm(p.larg) : mm(p.larg) + ' × ' + mm(p.alt)) + '</div>'; }).join('') || '<div class="vazio">Nenhum ponto.</div>');
+  PL.sel = sel; document.body.appendChild(e); e.querySelector('#pf-x').onclick = function () { e.remove(); };
+  [].forEach.call(e.querySelectorAll('[data-pi]'), function (b) { b.onclick = function () { e.remove(); PL.sel = ['pt', b.dataset.pi]; PL.campo = 0; PL.txt = ''; plDes(); }; });
+}
+// arrastar: ponto (se a medida não trava) ou a vista com zoom
+function ptBaixa(c, e) { var b = c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; PL.arr = null; PL.ar0 = { x: x, y: y, ox: PL.ox || 0, oy: PL.oy || 0, v: PL.ve }; if (!PL.refN && !PL.novoPt) { var h = ptPega(x, y); if (h && plPode() && plDono(h.o)) PL.ar0.id = h.id; } try { c.setPointerCapture(e.pointerId); } catch (z) {} }
+function ptMexe(c, e) {
+  var a = PL.ar0; if (!a) return; var b = c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (!a.mov && Math.hypot(x - a.x, y - a.y) < 8) return; a.mov = true;
+  if (a.id) { var w = plPar(PL.geo, PL.ev), t = Math.max(0, Math.min(w.L, a.v.it(x))); PL.arr = { id: a.id, t: t, y: Math.max(0, Math.min(ptH(PL.k, PL.modo, w, t), a.v.iz(y))) }; }
+  else if (PL.zo > 1) { PL.ox = a.ox - (x - a.x) / a.v.k; PL.oy = a.oy + (y - a.y) / a.v.k; } else return;
+  c.innerHTML = ptSvg(PL.geo, c.clientWidth, c.clientHeight);
+}
+function ptSobe(c, e) {
+  var a = PL.ar0, r = PL.arr; PL.ar0 = null; if (!a) return; if (!a.mov) { ptToca(a.x, a.y); return; } if (!r) return;
+  var p = ptPos(PL.k, PL.modo, PL.geo, r.id); PL.arr = null; PL.sel = ['pt', r.id]; PL.campo = 0; PL.txt = '';
+  if (p.d == null || p.rt == null) plSet(['pt', r.id, 't'], Math.round(r.t)); if (p.z == null) plSet(['pt', r.id, 'y'], Math.round(r.y));
+  if (p.d != null && p.z != null) aviso('A posição está travada pelas medidas. Limpe para arrastar.', true, 4000); plDes();
+}
+// 3D: peça na face de dentro da parede
+function pt3d(k, m, g, w, grupo) {
+  ptTodos(k, m, g, w.id).forEach(function (p) {
+    var T = THREE, ge = p.red ? new T.CylinderGeometry(p.larg / 2, p.larg / 2, 14, 24) : new T.BoxGeometry(p.larg, p.alt, 14), b = new T.Mesh(ge, new T.MeshLambertMaterial({ color: PL.sel && PL.sel[1] === p.id ? 0x7c3aed : ptCor(p.o) }));
+    if (p.red) ge.rotateX(Math.PI / 2); b.position.set(p.t, p.y, -7); b.userData.pt = p.id; grupo.add(b);
+  });
+}

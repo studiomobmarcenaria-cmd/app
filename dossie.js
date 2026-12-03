@@ -35,7 +35,7 @@ function dsEnviar() {
   rodar('dossieGravar', { tok: S.tok, quem: S.nome, id: id, ops: lote.map(function (x) { return x.op; }) }, function (r) {
     DS.env = false;
     if (!r || !r.ok) { DS.erro = r && r.acesso ? '' : (r && r.erro) || ''; dsStatus(); dsDepois(); return; }
-    DS.erro = '';
+    DS.erro = ''; DS.grav = (DS.grav || 0) + 1;
     var us = {}; lote.forEach(function (x) { us[x.u] = 1; });
     guardar('sm_dosf', dsFila().filter(function (x) { return !us[x.u]; }));
     if (r.negadas) aviso(r.negadas + ' alteração(ões) sem permissão não foram gravadas.', true, 6000);
@@ -207,8 +207,9 @@ function dsAbre(id, pid) {
   DS.doc = guardado('sm_dos_' + id);
   dsFilaFotos(function () { if (DS.id === id && DS.doc && (S.tela === 'dosd' || S.tela === 'dosa')) dsRefaz(); dsEnviar(); });
   if (DS.doc) dsTela(); else { cab('Carregando…', true, false); $('#app').innerHTML = '<div class="vazio">Carregando…</div>'; }
+  var gr = DS.grav; // gravou enquanto lia: a leitura é mais velha que o que já temos
   (DS.doc ? ler : chama)('dossie', { id: id }, function (r) {
-    var a = JSON.stringify(DS.doc); if (DS.id !== id) return;
+    var a = JSON.stringify(DS.doc); if (DS.id !== id || (DS.doc && gr !== DS.grav)) return;
     dsReceber(r.dossie);
     var f = document.activeElement; if (JSON.stringify(DS.doc) !== a && (S.tela === 'dosd' || S.tela === 'dosa') && !(f && f.closest && f.closest('#app') && /INPUT|TEXTAREA|SELECT/.test(f.tagName))) dsRefaz();
   });
@@ -387,12 +388,12 @@ $('#app').addEventListener('focusin', function (e) { if (e.target.dataset && e.t
 function dsHist() {
   S.tela = 'dosh'; cab('Alterações', true, false); $('#app').innerHTML = '<div class="vazio">Carregando…</div>';
   var rot = {}; DS_CONTATO.concat(DS_PROP, DS_ELE, DS_CHECK).forEach(function (f) { rot[f[0]] = f[1]; }); DS_TEC.forEach(function (g) { g[1].forEach(function (f) { rot[f[0]] = f[1]; }); });
-  var x2 = { ini: 'Inicial', fina: 'Fina', fb: 'Embaixo', fm: 'Meio', fc: 'Em cima', ang: 'Ângulo inicial', fang: 'Ângulo fino', dir: 'Direção', ord: 'Ordem', fech: 'Planta fechada', fonly: 'Criado na fina', foff: 'Tirado na fina', rp: 'Rodapé', rt: 'Rodateto', rph: 'Rodapé altura', rpe: 'Rodapé espessura', rth: 'Rodateto altura', rte: 'Rodateto espessura', rp_h: 'Rodapé altura', rp_e: 'Rodapé espessura', rt_h: 'Rodateto altura', rt_e: 'Rodateto espessura', esp: 'Espessura', flarg: 'Largura fina', falt: 'Altura fina', fpeit: 'Peitoril fino', fdist: 'Distância fina', peit: 'Peitoril', dist: 'Distância', tipo: 'Tipo', ref: 'Referência', prof: 'Profundidade', base: 'Altura do piso', d1: 'Distância 1', d2: 'Distância 2', r1: 'Referência 1', r2: 'Referência 2', fr1: 'Referência 1', fr2: 'Referência 2', fprof: 'Profundidade fina', fbase: 'Altura do piso fina', fd1: 'Distância 1 fina', fd2: 'Distância 2 fina', apagado: 'Apagado', t: 'Texto', imp: '⚠', res: 'Resolvido', ok: 'Marcado', leg: 'Legenda', cat: 'Tipo', pedido: 'Pedido', falta: 'Itens em aberto' }, onde = { contato: 'Contato', prop: 'Proposta', notas: 'Anotação', dec: 'Decisão', check: 'Checklist', lib: 'Liberação', fotos: 'Foto' };
+  var x2 = { ini: 'Inicial', fina: 'Fina', fb: 'Embaixo', fm: 'Meio', fc: 'Em cima', ang: 'Ângulo inicial', fang: 'Ângulo fino', dir: 'Direção', ord: 'Ordem', fech: 'Planta fechada', fonly: 'Criado na fina', foff: 'Tirado na fina', rp: 'Rodapé', rt: 'Rodateto', rph: 'Rodapé altura', rpe: 'Rodapé espessura', rth: 'Rodateto altura', rte: 'Rodateto espessura', rp_h: 'Rodapé altura', rp_e: 'Rodapé espessura', rt_h: 'Rodateto altura', rt_e: 'Rodateto espessura', esp: 'Espessura', flarg: 'Largura fina', falt: 'Altura fina', fpeit: 'Peitoril fino', fdist: 'Distância fina', fref: 'Referência', peit: 'Peitoril', dist: 'Distância', tipo: 'Tipo', ref: 'Referência', prof: 'Profundidade', base: 'Altura do piso', d1: 'Distância 1', d2: 'Distância 2', r1: 'Referência 1', r2: 'Referência 2', fr1: 'Referência 1', fr2: 'Referência 2', fprof: 'Profundidade fina', fbase: 'Altura do piso fina', d: 'Distância', z: 'Altura do centro', fd: 'Distância fina', fz: 'Altura do centro fina', r: 'Referência', rv: 'Altura a partir de', fr: 'Referência', frv: 'Altura a partir de', mod: 'Modelo', fd1: 'Distância 1 fina', fd2: 'Distância 2 fina', apagado: 'Apagado', t: 'Texto', imp: '⚠', res: 'Resolvido', ok: 'Marcado', leg: 'Legenda', cat: 'Tipo', pedido: 'Pedido', falta: 'Itens em aberto' }, onde = { contato: 'Contato', prop: 'Proposta', notas: 'Anotação', dec: 'Decisão', check: 'Checklist', lib: 'Liberação', fotos: 'Foto' };
   var val = function (v) { return v == null || v === '' ? '—' : v === true ? 'sim' : v === false ? 'não' : String(v).slice(0, 120); };
   chama('dossieHist', { id: DS.id }, function (r) {
     if (S.tela !== 'dosh') return;
     $('#app').innerHTML = '<div class="box">' + (r.itens.map(function (h) {
-      var p = h.p.split('/'), k = p[p.length - 1], a = p[0] === 'amb' ? DS.doc.amb[p[1]] : null, it = a && p.length === 5 && a[p[2]] && a[p[2]][p[3]], w = a ? a.nome + (p[2] === 'par' ? ' · parede' : p[2] === 'ab' ? ' · porta/janela' : p[2] === 'pd' ? ' · pé-direito' : p[2] === 'pin' ? ' · ponto de foto' : p[2] === 'ob' ? ' · coluna/viga/recuo' : '') + (it && it.nome ? ' · ' + it.nome : '') : p[0] === 'check' ? 'Checklist · ' + (rot[p[1]] || (DS.doc.check[p[1]] || {}).nome || '') : onde[p[0]] || p[0];
+      var p = h.p.split('/'), k = p[p.length - 1], a = p[0] === 'amb' ? DS.doc.amb[p[1]] : null, it = a && p.length === 5 && a[p[2]] && a[p[2]][p[3]], w = a ? a.nome + (p[2] === 'par' ? ' · parede' : p[2] === 'ab' ? ' · porta/janela' : p[2] === 'pd' ? ' · pé-direito' : p[2] === 'pin' ? ' · ponto de foto' : p[2] === 'ob' ? ' · coluna/viga/recuo' : p[2] === 'pt' ? ' · ' + ((it && it.tipo) || 'ponto') : '') + (it && it.nome ? ' · ' + it.nome : '') : p[0] === 'check' ? 'Checklist · ' + (rot[p[1]] || (DS.doc.check[p[1]] || {}).nome || '') : onde[p[0]] || p[0];
       return '<div class="hi"><div class="hq"><b>' + esc(h.quem) + '</b><span>' + esc(h.q) + '</span></div><div class="hd">' + esc(w) + ' · ' + esc(x2[k] || rot[k] || k) + ': ' + esc(val(h.de)) + ' → <b>' + esc(val(h.para)) + '</b></div></div>';
     }).join('') || '<div class="vazio">Nada alterado ainda.</div>') + '</div>';
   });
