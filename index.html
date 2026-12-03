@@ -205,7 +205,7 @@ function entrar() {
     else if (gl) { S.lista = gl; lista(); }
   }
   chama('entrar', {}, function (r) {
-    if (r.nome) S.nome = r.nome; S.adm = !!r.admin;
+    if (r.nome) S.nome = r.nome; S.adm = !!r.admin; S.tec = !!r.tec;
     try { localStorage.setItem('sm_adm', S.adm ? '1' : '0'); } catch (e) {}
     if (r.estado === 'aprovado') setTimeout(adiantar, 300); // 02/12: já busca clientes e detalhes em segundo plano
     var temId = temId0;
@@ -216,7 +216,7 @@ function entrar() {
 }
 function esquecer() { // apaga sessão e dados guardados no aparelho
   S.tok = ''; S.nome = ''; S.adm = false; S.lista = []; S.ini = 0; S.adiantou = 0;
-  try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(ses|tok|nome|adm|lista|clis|cli_.*)$|^sm3d:/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+  try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(ses|tok|nome|adm|lista|clis|cli_.*|doss|dos_.*)$|^sm3d:/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
 }
 function login() {
   clearTimeout(S.poll); esquecer(); S.tela = 'espera';
@@ -241,7 +241,9 @@ function login() {
   document.head.appendChild(s);
 }
 function sairConta() {
-  if (!confirm('Sair da conta neste celular?')) return;
+  var pend = dsPendentes();
+  if (!confirm(pend ? 'Há ' + pend + ' alteração(ões) do dossiê ainda não enviadas. Sair agora APAGA essas alterações. Sair mesmo assim?' : 'Sair da conta neste celular?')) return;
+  dsLimpar();
   rodar('sair', { tok: S.tok }, function () {}, function () {});
   try { google.accounts.id.disableAutoSelect(); } catch (e) {}
   login();
@@ -255,7 +257,7 @@ function aguardar(estado) {
     '<div class="info" style="font-size:14px;margin-top:8px">' + (neg ? 'O administrador não liberou sua conta.' : 'Seu pedido foi enviado ao administrador. Assim que ele aprovar, o estoque abre aqui.') + '</div><div class="info">Nome: <b>' + esc(S.nome) + '</b></div></div>' +
     '<button class="bt" id="w-ok">Verificar de novo</button><button class="bt" id="w-tr" style="background:#fff;color:var(--cz);border:1px solid var(--bd);margin-top:10px">Usar outra conta</button>';
   $('#w-tr').onclick = login;
-  if (neg) try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(lista|clis|cli_.*)$/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+  if (neg) try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(lista|clis|cli_.*|doss|dos_.*)$/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
   $('#w-ok').onclick = entrar;
   if (!neg) S.poll = setTimeout(entrar, 20000);
 }
@@ -304,7 +306,7 @@ function carregar(depois) {
 function cab(t, voltar, novo) {
   $('#titulo').textContent = t; $('#voltar').style.display = voltar ? '' : 'none'; $('#novo').style.display = novo ? '' : 'none';
   document.body.classList.toggle('sn', S.tela === 'espera' || S.tela === 'ed');
-  var ir = { clis: 'clientes', cli: 'clientes', agenda: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais' }[S.tela] || 'estoque';
+  var ir = { clis: 'clientes', cli: 'clientes', agenda: 'clientes', dos: 'clientes', dosd: 'clientes', dosa: 'clientes', dosh: 'clientes', dosn: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais' }[S.tela] || 'estoque';
   [].forEach.call(document.querySelectorAll('#nav button'), function (b) { b.classList.toggle('on', b.dataset.ir === ir); });
   faixa(); if (cab.k !== S.tela + t) { cab.k = S.tela + t; window.scrollTo(0, 0); }
 }
@@ -953,6 +955,7 @@ function salvar(s) {
 
 $('#novo').onclick = function () { editor(null); };
 $('#voltar').onclick = function () {
+  if (dsVoltar()) return;
   if (S.tela === 'cli' && CAL.pid === S.cpid && calMuds().length && !confirm('Sair sem salvar os dias marcados?')) return;
   if (S.tela === 'cli') CAL.pid = '';
   if (S.tela === 'cli' || S.tela === 'agenda') clientes();
@@ -1050,7 +1053,7 @@ function agendaDesenhar() {
 }
 function mais() {
   S.tela = 'mais'; cab('Mais', false, false);
-  $('#app').innerHTML = '<div class="box" style="display:flex;align-items:center;gap:14px">' + ic('conta') + '<div><b>' + esc(S.nome) + '</b><div class="info" style="margin:0">' + (S.adm ? 'Administrador' : 'Funcionário') + '</div></div></div>' +
+  $('#app').innerHTML = '<div class="box" style="display:flex;align-items:center;gap:14px">' + ic('conta') + '<div><b>' + esc(S.nome) + '</b><div class="info" style="margin:0">' + (S.adm ? 'Administrador' : S.tec ? 'Técnico' : 'Funcionário') + '</div></div></div>' +
     '<div class="box" style="padding:2px 14px"><button class="mit" id="m-hist">' + ic('hist') + 'Histórico do estoque</button>' + (INSTALADO ? '' : '<button class="mit" id="m-inst">' + ic('inst') + 'Instalar no celular</button>') + '<button class="mit" id="m-sair">' + ic('sair') + 'Sair da conta</button></div>';
   $('#m-hist').onclick = historico; $('#m-sair').onclick = sairConta;
   if ($('#m-inst')) $('#m-inst').onclick = instalar;
@@ -1083,9 +1086,9 @@ function instalar() {
 function guardado(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 function clisDesenhar(l) {
   {
-    if (!l.length) { $('#app').innerHTML = '<div class="vazio">Nenhum projeto com OS ainda.<br>No SketchUp: escolha a OS na Central e salve o arquivo.</div>'; return; }
-    var h = '<div class="barra"><span class="lupa">⌕</span><input id="cb" placeholder="Buscar cliente, OS, projeto…" value="' + esc(S.cbusca || '') + '"></div><button class="bt o" id="cl-cal" style="margin:10px 0 0">Calendário das obras</button><div id="cls"></div>';
-    setTimeout(function () { if ($('#cl-cal')) $('#cl-cal').onclick = agenda; }, 0);
+    if (!l.length) { setTimeout(function () { if ($('#cl-dos')) $('#cl-dos').onclick = dossies; }, 0); $('#app').innerHTML = '<button class="bt o" id="cl-dos">Dossiês dos clientes</button><div class="vazio">Nenhum projeto com OS ainda.<br>No SketchUp: escolha a OS na Central e salve o arquivo.</div>'; return; }
+    var h = '<div class="barra"><span class="lupa">⌕</span><input id="cb" placeholder="Buscar cliente, OS, projeto…" value="' + esc(S.cbusca || '') + '"></div><div class="g2" style="margin-top:10px"><button class="bt o" id="cl-dos">Dossiês</button><button class="bt o" id="cl-cal">Calendário</button></div><div id="cls"></div>';
+    setTimeout(function () { if ($('#cl-cal')) $('#cl-cal').onclick = agenda; if ($('#cl-dos')) $('#cl-dos').onclick = dossies; }, 0);
     $('#app').innerHTML = h;
     var desenha = function () {
       var q = (S.cbusca || '').toLowerCase(), g = null, out = '';
@@ -1160,7 +1163,7 @@ function planoHtml(p) {
 function cliDesenhar(c) {
   S.cli = c;
   cab((c.os.cliente || c.projeto), true, false);
-  var abas = [['etapas', 'Etapas'], ['cortes', 'Cortes'], ['mat', 'Materiais'], ['3d', '3D']], a = S.aba || 'etapas', h = '', pm = null;
+  var abas = [['etapas', 'Etapas'], ['cortes', 'Cortes'], ['mat', 'Materiais'], ['3d', '3D'], ['dos', 'Dossiê']], a = S.aba || 'etapas', h = '', pm = null;
   if (a === 'etapas') h = '<div id="etc">' + etapasHtml(c) + '</div><div class="box" id="cal-ob"></div><div class="info">Atualizado ' + esc(c.atualizado) + '</div>';
   else if (a === 'cortes') {
     var gs = {};
@@ -1178,7 +1181,7 @@ function cliDesenhar(c) {
     : '<div class="vazio">3D ainda não gerado (salve o projeto no SketchUp).</div>';
   $('#app').innerHTML = '<div style="margin:0 0 4px;display:flex;justify-content:space-between;gap:8px"><b>' + esc(c.projeto) + '</b><span class="info" style="margin:0">OS ' + esc(c.os.numero) + '</span></div>' + (c.os.descricao ? '<div class="info" style="margin:0">' + esc(c.os.descricao) + '</div>' : '') +
     '<div class="abas">' + abas.map(function (x) { return '<button data-a="' + x[0] + '" class="' + (a === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + h;
-  [].forEach.call(document.querySelectorAll('.abas button'), function (b) { b.onclick = function () { S.aba = b.dataset.a; cliDesenhar(c); }; });
+  [].forEach.call(document.querySelectorAll('.abas button'), function (b) { b.onclick = function () { if (b.dataset.a === 'dos') { dsDaOs(c); return; } S.aba = b.dataset.a; cliDesenhar(c); }; });
   if (pm) pm.ligar($('#app'));
   if (a === 'etapas') ligarEtapas(c);
 }
@@ -1212,4 +1215,4 @@ function abrir3d(url) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-</script></body></html>
+</script><script src="dossie.js"></script></body></html>
