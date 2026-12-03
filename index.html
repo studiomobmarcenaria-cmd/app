@@ -1160,9 +1160,11 @@ function situacao(es) { // [texto, rodando]
 }
 function etapasHtml(c) {
   return '<div class="box" style="padding:0">' + c.etapas.map(function (e) {
-    var st = e.rodando ? 'Desde ' + esc(e.desde) : e.periodos ? 'Em pausa ' + esc(e.desde) : e.dias ? 'Dias marcados no calendário' : 'Não iniciado';
-    return '<div class="etl' + (e.rodando ? ' on' : '') + '"><div><b>' + esc(e.nome) + '</b><small>' + st + '</small></div><div class="dd">' + (e.dias || e.periodos ? dias(e.dias) : '') + '</div>' +
-      (temP('etapas') && c.adm ? '<button data-k="' + e.k + '">' + (e.rodando ? '⏸ Pausar' : e.periodos ? '▶ Retomar' : '▶ Iniciar') + '</button>' : '') + '</div>';
+    var st = e.concluido ? '✔ Concluído em ' + esc(e.concluido) : e.rodando ? 'Desde ' + esc(e.desde) : e.periodos ? 'Em pausa ' + esc(e.desde) : e.dias ? 'Dias marcados no calendário' : 'Não iniciado';
+    // 03/12: Concluir = pausa definitiva (o SketchUp não dá mais play sozinho no Projeto)
+    var bt = !(temP('etapas') && c.adm) ? '' : e.concluido ? '<button data-kc="' + e.k + '" data-sim="0">↺ Reabrir</button>'
+      : '<button data-k="' + e.k + '">' + (e.rodando ? '⏸ Pausar' : e.periodos ? '▶ Retomar' : '▶ Iniciar') + '</button>' + (e.periodos ? '<button data-kc="' + e.k + '" data-sim="1">✔ Concluir</button>' : '');
+    return '<div class="etl' + (e.rodando ? ' on' : '') + '"><div><b>' + esc(e.nome) + '</b><small>' + st + '</small></div><div class="dd">' + (e.dias || e.periodos ? dias(e.dias) : '') + '</div>' + bt + '</div>';
   }).join('') + '</div>';
 }
 var TIPOS = [['chapa', 'Chapas'], ['fita', 'Fitas de borda'], ['ferragem', 'Ferragens'], ['outro', 'Outros itens']];
@@ -1238,6 +1240,13 @@ function ligarEtapas(c) {
       var pausar = b.textContent.indexOf('Pausar') >= 0;
       if (pausar && !confirm('Pausar esta etapa?')) return;
       chama('etapa', { pid: c.pid, k: b.dataset.k }, function (r) { etapasNovas(c, r.etapas); if (r.erp) aviso(r.erp, true, 6000); else aviso('Salvo'); });
+    };
+  });
+  [].forEach.call(document.querySelectorAll('#etc button[data-kc]'), function (b) {
+    b.onclick = function () {
+      var sim = b.dataset.sim === '1';
+      if (!confirm(sim ? 'Concluir esta etapa? (pausa definitiva)' : 'Reabrir esta etapa?')) return;
+      chama('etapaConcluir', { pid: c.pid, k: b.dataset.kc, sim: sim }, function (r) { etapasNovas(c, r.etapas); if (r.erp) aviso(r.erp, true, 6000); else aviso('Salvo'); });
     };
   });
 }
