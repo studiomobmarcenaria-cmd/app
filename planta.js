@@ -2,7 +2,7 @@
 // Dados em amb/<k>: par/<id> paredes · ab/<id> portas/janelas/vãos · pd/<id> pé-direito ('geral' = sem posição) · tec/fech, rp_h, rp_e, rt_h, rt_e, esp
 // Inicial (admin) e fina (técnico) são campos separados: ini/fina, ang/fang, larg/flarg… Planta em mm, y para cima.
 var PL = { k: '', modo: 'i', sel: null, campo: 0, txt: '', dir: 0, pinta: '', geo: null, d3: null };
-document.head.insertAdjacentHTML('beforeend', '<style>body.pl{padding-bottom:0;overflow:hidden}body.pl #nav{display:none}body.pl main{max-width:none;padding:0}.pl-x{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;top:52px;z-index:4;background:#fff}body.pl header{position:fixed;left:0;right:0}body.pl #inst{display:none!important}.pl-t{display:flex;gap:6px;padding:8px 10px;align-items:center}.pl-t .seg{margin:0;flex:1}.pl-t .seg button{padding:8px 4px}.pl-c{flex:1;min-height:120px;position:relative;background:#f6f8fa;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)}.pl-c svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}.pl-p{background:#fff;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}.pl-l{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;align-items:center}.pl-l b{white-space:nowrap}.pl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;padding-bottom:6px}.pl-g .pl-ch{min-width:0}.pl-m{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pl-m .pl-b{border-radius:12px;padding:12px 8px}.p3f{position:absolute;display:flex;gap:8px;align-items:center;z-index:2}.p3f .pl-b{background:#fffffff0;border-color:#0000;box-shadow:0 1px 6px #0f172a2e;padding:10px 13px}.p3f .pl-b.on{background:var(--az)}' +
+document.head.insertAdjacentHTML('beforeend', '<style>body.pl{padding-bottom:0;overflow:hidden}body.pl #nav{display:none}body.pl main{max-width:none;padding:0}.pl-x{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;top:52px;z-index:4;background:#fff}body.pl header{position:fixed;left:0;right:0}body.pl #inst{display:none!important}.pl-t{display:flex;gap:6px;padding:8px 10px;align-items:center}.pl-t .seg{margin:0;flex:1}.pl-t .seg button{padding:8px 4px}.pl-c{flex:1;min-height:120px;position:relative;touch-action:none;overscroll-behavior:none;background:#f6f8fa;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)}.pl-c svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}.pl-p{background:#fff;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}.pl-l{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;align-items:center}.pl-l b{white-space:nowrap}.pl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;padding-bottom:6px}.pl-g .pl-ch{min-width:0}.pl-m{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pl-m .pl-b{border-radius:12px;padding:12px 8px}.p3f{position:absolute;display:flex;gap:8px;align-items:center;z-index:2}.p3f .pl-b{background:#fffffff0;border-color:#0000;box-shadow:0 1px 6px #0f172a2e;padding:10px 13px}.p3f .pl-b.on{background:var(--az)}' +
   '.pl-ch{flex:none;border:1px solid var(--bd);background:#fff;border-radius:10px;padding:6px 10px;font:600 12px "Segoe UI",system-ui,sans-serif;color:var(--cz);text-align:left}.pl-ch i{display:block;font-style:normal;font-size:16px;color:var(--tx);min-width:42px}.pl-ch.on{border-color:#7c3aed;box-shadow:0 0 0 2px #7c3aed33}.pl-b{flex:none;border:1px solid var(--bd);background:#fff;border-radius:99px;padding:8px 12px;font:600 13px "Segoe UI",system-ui,sans-serif;color:var(--tx)}.pl-b.on{background:var(--az);color:#fff;border-color:var(--az)}.pl-b.x{color:var(--vm)}.pl-k{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.pl-k button{border:1px solid var(--bd);background:#fff;border-radius:9px;height:40px;font:600 18px "Segoe UI",system-ui,sans-serif;color:var(--tx);padding:0;touch-action:manipulation}.pl-k .on{background:#7c3aed;color:#fff}.pl-k .ok{background:var(--az);color:#fff;border-color:var(--az)}.pl-i{font-size:13px;color:var(--cz);padding:0 2px 6px}.pl-i.a{color:#b45309;font-weight:600}</style>');
 
 // ---------------------------------------------------------------- dados
@@ -223,7 +223,7 @@ function plDes() {
 }
 function plVista(g, W, H) {
   var ps = g.ps.slice(), n = g.ws.length;
-  if (!g.fech && plPode() && !PL.sel) { var u = ps[ps.length - 1], L = n ? Math.max(600, plTam(ps) * 0.35) : 3000, r = PL.dir * Math.PI / 180; PL.prev = [u, [u[0] + L * Math.cos(r), u[1] + L * Math.sin(r)]]; ps.push(PL.prev[1]); } else PL.prev = null;
+  if (!g.fech && plPode() && !PL.sel && (n || PL.dig)) { var u = ps[ps.length - 1], L = n ? Math.max(600, plTam(ps) * 0.35) : 3000, r = PL.dir * Math.PI / 180; PL.prev = [u, [u[0] + L * Math.cos(r), u[1] + L * Math.sin(r)]]; ps.push(PL.prev[1]); } else PL.prev = null;
   var xs = ps.map(function (p) { return p[0]; }), ys = ps.map(function (p) { return p[1]; }), x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
   var M = 46, k = Math.min((W - 2 * M) / (x1 - x0 || 1), (H - 2 * M) / (y1 - y0 || 1)); if (!isFinite(k) || k <= 0) k = 0.05;
   return { k: k, X: function (x) { return W / 2 + (x - (x0 + x1) / 2) * k; }, Y: function (y) { return H / 2 - (y - (y0 + y1) / 2) * k; }, ix: function (x) { return (x - W / 2) / k + (x0 + x1) / 2; }, iy: function (y) { return (H / 2 - y) / k + (y0 + y1) / 2; } };
@@ -266,7 +266,7 @@ function plSvg(g, W, H) {
   plPins(PL.k).forEach(function (p) { var q2 = plPinXY(p.o, g); if (!q2) return; if (p.o.tipo === 'nota') { h += plNotaSvg(p, X(q2[0]), Y(q2[1]), v.k); return; } var on = PL.sel && PL.sel[1] === p.id; h += '<circle cx="' + X(q2[0]) + '" cy="' + Y(q2[1]) + '" r="9" fill="' + (on ? '#7c3aed' : '#db2777') + '" stroke="#fff" stroke-width="2"/><text x="' + X(q2[0]) + '" y="' + Y(q2[1]) + '" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="#fff">' + plFotosL('pin', p.id).length + '</text>'; });
   if (PL.prev) h += '<line x1="' + X(PL.prev[0][0]) + '" y1="' + Y(PL.prev[0][1]) + '" x2="' + X(PL.prev[1][0]) + '" y2="' + Y(PL.prev[1][1]) + '" stroke="#7c3aed" stroke-width="3" stroke-dasharray="6 6"/><circle cx="' + X(PL.prev[0][0]) + '" cy="' + Y(PL.prev[0][1]) + '" r="7" fill="#7c3aed"/><circle cx="' + X(PL.prev[1][0]) + '" cy="' + Y(PL.prev[1][1]) + '" r="4" fill="#7c3aed"/>';
   if (g.ws.length && !g.fech) h += '<circle cx="' + X(0) + '" cy="' + Y(0) + '" r="6" fill="#16a34a"/>';
-  if (!g.ws.length) h += '<text x="' + W / 2 + '" y="26" text-anchor="middle" font-size="13" fill="#57606a">' + (plPode() ? 'Deslize para o lado da parede e digite a medida' : 'Nenhuma parede desenhada') + '</text>';
+  if (!g.ws.length) h += '<text x="' + W / 2 + '" y="26" text-anchor="middle" font-size="13" fill="#57606a">' + (plPode() ? '' + (PL.geo && !PL.geo.ws.length && !PL.dig ? 'Desenhe aqui com o dedo' : 'Deslize para o lado da parede e digite a medida') + '' : 'Nenhuma parede desenhada') + '</text>';
   return '<svg id="pl-s" viewBox="0 0 ' + W + ' ' + H + '">' + h + '</svg>';
 }
 function plToques() {
@@ -282,7 +282,7 @@ function plToques() {
     PL.arr = { id: PL.arrId, x: x, y: y, t: w ? Math.max(0, Math.min(w.L, (x - w.a[0]) * Math.cos(w.d) + (y - w.a[1]) * Math.sin(w.d))) : 0 };
     c.innerHTML = plSvg(PL.geo, c.clientWidth, c.clientHeight);
   };
-  c.onpointerdown = function (e) { if (!PL.mao && plNotaBaixa(c, e)) return; if (PL.mao) { plMaoBaixa(c, e); return; } plSegIni(c, e); if (PL.ev) { ptBaixa(c, e); return; } ini = [e.clientX, e.clientY]; PL.arr = null; PL.arrId = null; PL.v0 = PL.v;
+  c.onpointerdown = function (e) { if (!PL.mao && plNotaBaixa(c, e)) return; if (!PL.mao && plMaoAuto()) PL.mao = { p: [], auto: true }; if (PL.mao) { plMaoBaixa(c, e); return; } plSegIni(c, e); if (PL.ev) { ptBaixa(c, e); return; } ini = [e.clientX, e.clientY]; PL.arr = null; PL.arrId = null; PL.v0 = PL.v;
     if (!PL.novoOb && !PL.novoPd && !PL.novoPin && !PL.pinta && !PL.refN) { var bb = c.getBoundingClientRect(), hit = plObToca(PL.v.ix(e.clientX - bb.left), PL.v.iy(e.clientY - bb.top)); var hab = plAbPega(PL.v.ix(e.clientX - bb.left), PL.v.iy(e.clientY - bb.top)); PL.arrAb = hab && PL.sel && PL.sel[1] === hab.id && plPode() && plDono(hab.o) ? hab : null; if (!PL.arrAb && hit && plPode() && plDono(hit.o)) PL.arrId = hit.id; } try { c.setPointerCapture(e.pointerId); } catch (x) {} };
   c.onpointerup = function (e) {
     if (PL.arrN) { plNotaSobe(); return; }
@@ -301,7 +301,8 @@ function plToques() {
     if (Math.hypot(dx, dy) > 26) { if (!g.fech && plPode()) { PL.sel = null; PL.campo = 0; PL.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 180) : dy < 0 ? 90 : -90; PL.angD = null; plDes(); } return; }
     plToca(e.clientX - b.left, e.clientY - b.top);
   };
-  c.onpointercancel = function () { ini = null; PL.arrN = null; PL.ar0 = null; PL.arr = null; PL.arrId = null; PL.arrAb = null; plSegFim(); if (PL.mao) PL.mao = { p: [] }; plDes(); };
+  c.onpointercancel = function () { ini = null; PL.arrN = null; PL.ar0 = null; PL.arr = null; PL.arrId = null; PL.arrAb = null; plSegFim(); if (PL.mao) { if (PL.mao.p.length > 8) { plMaoSobe(c, { pointerId: PL.mao.id }); return; } PL.mao = PL.mao.auto ? null : { p: [] }; } plDes(); };
+  c.addEventListener('touchstart', function (e) { if (PL.mao || plMaoAuto()) e.preventDefault(); }, { passive: false }); c.addEventListener('touchmove', function (e) { if (PL.mao) e.preventDefault(); }, { passive: false });
 }
 function plObToca(x, y) { var best = null, v = PL.v; plObs(PL.k, PL.modo, PL.geo).forEach(function (r) { var d = r.tipo === 'recuo' || r.tipo === 'coluna' || r.tipo === 'ponto' ? Math.hypot(r.c[0] - x, r.c[1] - y) : 1e9, den = dentro(r.pol, x, y); if (den || d < 16 / v.k) { var s = (r.tipo === 'ponto' ? -1e3 : 0) + (den ? 0 : d) + (r.viga || r.tipo === 'rebaixo' ? 1e6 : 0); if (!best || s < best.s) best = { s: s, id: r.id, o: r.o }; } }); return best; }
 function plToca(px, py) {
@@ -371,7 +372,7 @@ function plPainel() {
     if (dsPodeTec()) B('mais', '+ Adicionar', 'on');
     var fpt = ptFalta(PL.k, PL.modo); if (fpt) inf += ' · pontos sem medida: ' + fpt;
     if (pode && !PL.d3) B('abrir', 'Reabrir');
-  } else if (pode) { if (g.ws.length > 1) B('fechar', 'Fechar planta', 'on'); if (!g.ws.length) B('mao', 'Desenhar com o dedo', 'on'); if (plTemEst(g)) B('atual', 'Atualizar medidas', 'on'); if (g.ws.length) { B('npd', '+ Altura no ponto'); B('volta', 'Apagar última'); } } else inf = g.ws.length ? 'Planta ainda aberta' : 'Nenhuma planta';
+  } else if (pode) { if (g.ws.length > 1) B('fechar', 'Fechar planta', 'on'); if (g.ws.length) B('mao', 'Redesenhar com o dedo'); if (!g.ws.length) { B('dig', 'Digitar as medidas', PL.dig ? 'on' : ''); inf = 'Desenhe o ambiente com o dedo no quadro, sem levantar'; } if (plTemEst(g)) B('atual', 'Atualizar medidas', 'on'); if (g.ws.length) { B('npd', '+ Altura no ponto'); B('volta', 'Apagar última'); } } else inf = g.ws.length ? 'Planta ainda aberta' : 'Nenhuma planta';
   if (inf) h += '<div class="pl-i">' + inf + '</div>'; if (av) h += '<div class="pl-i a">⚠ ' + esc(av) + '</div>';
   if (bt.length) h += '<div class="pl-l">' + bt.join('') + '</div>';
   if (pode || dsPodeTec()) h += plTeclas(cs, pode);
@@ -379,7 +380,7 @@ function plPainel() {
   el.innerHTML = h; plLigar();
 }
 function plTeclas(cs, pode) {
-  var novo = !PL.sel && !PL.geo.fech; if (PL.sel && PL.sel[0] === 'pt') novo = false; if ((novo && !pode) || ((PL.d3 || PL.ev) && !PL.sel)) return '';
+  var novo = !PL.sel && !PL.geo.fech; if (PL.sel && PL.sel[0] === 'pt') novo = false; if (novo && !PL.geo.ws.length && !PL.dig) return ''; if ((novo && !pode) || ((PL.d3 || PL.ev) && !PL.sel)) return '';
   var h = '<div class="pl-g">' + cs.map(function (c, i) { var v = i === PL.campo && PL.txt !== '' ? PL.txt : plTem(c[2]) ? mm(c[2]) + (c[3] ? '°' : '') : c[4] != null ? mm(c[4]) : novo && c[3] && PL.angD != null ? mm(PL.angD) + '°' : '—'; return '<button class="pl-ch' + (i === PL.campo ? ' on' : '') + '" data-pc="' + i + '">' + esc(c[0]) + '<i>' + esc(v) + '</i></button>'; }).join('') +
     '<button class="pl-b" id="pl-tr">' + (TR.dev ? '● Trena' : 'Trena') + '</button></div>';
   var D = function (d, t) { return novo ? '<button data-pd="' + d + '" class="' + (plNorm(PL.dir - d) === 0 ? 'on' : '') + '">' + t + '</button>' : '<button disabled></button>'; }, K = function (t) { return '<button data-pk="' + t + '">' + t + '</button>'; };
@@ -461,6 +462,7 @@ function plAcao(b) {
   else if (b === 'nota') { PL.sel = null; PL.novoPin = 'nota'; }
   else if (b === 'mao') plMao(true);
   else if (b === 'maox') plMao(false);
+  else if (b === 'dig') PL.dig = !PL.dig;
   else if (b === 'atual') { plAtualiza(); return; }
   else if (b === 'abcfg') { plAbCfg(s[1]); return; }
   else if (b === 'refs' || b === 'reff') { plAbRefPoe(s[1], b.slice(3)); return; }

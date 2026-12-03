@@ -1,18 +1,24 @@
 // Studio Mob - planta (03/12): desenhar com o dedo + atualizar medidas, e porta/janela (segurar = configurar, tocar na linha = medir daquele lado).
 // ---------------------------------------------------------------- desenhar com o dedo
-function plMao(liga) { PL.mao = liga ? { p: [] } : null; PL.sel = null; PL.txt = ''; }
+function plMao(liga) { if (liga && plParedes(PL.k, PL.modo).length && !confirm('Desenhar de novo com o dedo? As paredes de agora saem (dá para voltar no ↶).')) return; PL.mao = liga ? { p: [] } : null; PL.sel = null; PL.txt = ''; }
+// planta vazia: arrastar o dedo já desenha, sem tocar em botão
+function plMaoAuto() { return plPode() && !PL.ev && !PL.novoOb && !PL.novoPd && !PL.novoPin && !PL.pinta && !PL.refN && !PL.novoPt && !plParedes(PL.k, PL.modo).length; }
 function plMaoXY(c, e) { var b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
-function plMaoBaixa(c, e) { PL.mao.p = [plMaoXY(c, e)]; try { c.setPointerCapture(e.pointerId); } catch (x) {} }
+function plMaoBaixa(c, e) { if (PL.mao.id != null && PL.mao.p.length) return; PL.mao.id = e.pointerId; PL.mao.p = [plMaoXY(c, e)]; var o = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); o.id = 'pl-mt'; o.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;background:#f6f8fa'; o.style.display = 'none'; if ($('#pl-mt')) $('#pl-mt').remove(); c.appendChild(o); // o que o dedo tocou não sai da tela (senão o celular para de mandar o movimento)
+  try { c.setPointerCapture(e.pointerId); } catch (x) {} }
 function plMaoMexe(c, e) {
-  var l = PL.mao.p; if (!l.length) return; var q = plMaoXY(c, e), u = l[l.length - 1]; if (Math.hypot(q[0] - u[0], q[1] - u[1]) < 3) return; l.push(q);
-  var s = $('#pl-s'); if (s) s.innerHTML = '<polyline points="' + l.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '" fill="none" stroke="#7c3aed" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + l[0][0] + '" cy="' + l[0][1] + '" r="9" fill="#16a34a"/>';
+  var l = PL.mao.p; if (!l.length || e.pointerId !== PL.mao.id) return; var q = plMaoXY(c, e), u = l[l.length - 1]; if (Math.hypot(q[0] - u[0], q[1] - u[1]) < 3) return; l.push(q);
+  var s = $('#pl-mt'); if (s) s.style.display = ''; if (s) s.innerHTML = '<polyline points="' + l.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '" fill="none" stroke="#7c3aed" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + l[0][0] + '" cy="' + l[0][1] + '" r="9" fill="#16a34a"/>';
 }
 function plMaoSobe(c, e) {
-  var l = PL.mao.p.map(function (p) { return [p[0], -p[1]]; }), r = plMaoParedes(l); PL.mao.p = [];
-  if (!r) { aviso('Desenhe um traço maior, de canto a canto.', true, 4000); plDes(); return; }
+  if (PL.mao.id != null && e.pointerId !== PL.mao.id) return; if ($('#pl-mt')) $('#pl-mt').remove();
+  if (PL.mao.auto && cBB(PL.mao.p).slice(2).every(function (v, i) { return v - cBB(PL.mao.p)[i] < 15; })) { PL.mao = null; return; }
+  var l = PL.mao.p.map(function (p) { return [p[0], -p[1]]; }), r = plMaoParedes(l); PL.mao.p = []; PL.mao.id = null;
+  if (!r) { if (PL.mao.auto) PL.mao = null; aviso('Desenhe um traço maior, de canto a canto.', true, 4000); plDes(); return; }
   var f = PL.modo === 'f', ids = [];
+  plParedes(PL.k, PL.modo).forEach(function (w) { plSet(['par', w.id, f && !w.w.fonly ? 'foff' : 'apagado'], true); }); // redesenho
   r.ws.forEach(function (w, i) { var id = dsId('w' + i); ids.push(id); if (f) plSet(['par', id, 'fonly'], true); plSet(['par', id, 'dir'], w.dir); plSet(['par', id, 'ord'], (i + 1) * 1000); plSet(['par', id, 'est'], w.L); });
-  if (r.fech) plSet(['tec', 'fech'], true);
+  plSet(['tec', 'fech'], !!r.fech);
   PL.mao = null; plRascLiga(); PL.sel = ['par', ids[0]]; PL.campo = 0; PL.txt = ''; plDes(); aviso('Agora a medida de cada parede e depois Atualizar medidas.', false, 4000);
 }
 function plMaoSimpl(l, tol) { // Douglas-Peucker
