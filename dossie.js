@@ -12,13 +12,13 @@ var DS_CATS = ['Geral', 'Parede', 'Elétrica', 'Hidráulica', 'Infra aberta', 'P
 document.head.insertAdjacentHTML('beforeend', '<style>.ds-f{display:flex;gap:6px;overflow-x:auto;margin:0 -14px 10px;padding:2px 14px 6px;scrollbar-width:none}.ds-s{font-size:12px;color:var(--cz);margin:0 2px 8px}.ds-s.p{color:var(--lj);font-weight:600}' +
   '.ds-ft{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.ds-ft div{position:relative;aspect-ratio:1;background:#e9edf1;border-radius:9px;overflow:hidden}.ds-ft img{width:100%;height:100%;object-fit:cover}.ds-ft small{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:10px;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
   '.ds-av{color:#b45309;font-size:13px;font-weight:600;margin-top:6px}.ds-av:empty{display:none}.ds-it{border-top:1px solid #eaeef2;padding:10px 0}.ds-it:first-child{border-top:0}.ds-n{white-space:pre-wrap}.ds-n.r{opacity:.55;text-decoration:line-through}.ds-l{color:var(--az);font-weight:600;font-size:13px;border:0;background:none;padding:8px 10px 4px 0}.ds-l.x{color:var(--vm)}.ds-ck{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid #eaeef2}.ds-ck:first-child{border-top:0}.ds-ck input{width:22px;height:22px;flex:none;margin:0}.ds-ck small{display:block;color:var(--cz)}input:disabled,textarea:disabled,select:disabled{background:#f6f8fa;color:var(--tx);opacity:1}' +
-  '#ds-v{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}#ds-v .i{flex:1;min-height:0;overflow:auto;display:flex}#ds-v img{margin:auto;max-width:100%;max-height:100%}#ds-v .b{background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}</style>');
+  '#msg{z-index:80}#ds-v{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}#ds-v .i{flex:1;min-height:0;overflow:auto;display:flex}#ds-v img{margin:auto;max-width:100%;max-height:100%}#ds-v .b{background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}</style>');
 
 // ---------------------------------------------------------------- fila e gravação
 function dsId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 function dsAgora() { var t = new Date(), z = function (n) { return ('0' + n).slice(-2); }; return z(t.getDate()) + '/' + z(t.getMonth() + 1) + '/' + t.getFullYear() + ' ' + z(t.getHours()) + ':' + z(t.getMinutes()); }
 function dsFila() { return guardado('sm_dosf') || []; }
-function dsAplica(doc, op) { var t = doc, p = op.p, i; for (i = 0; i < p.length - 1; i++) { if (!t[p[i]] || typeof t[p[i]] !== 'object') t[p[i]] = {}; t = t[p[i]]; } t[p[p.length - 1]] = op.v; if ((p[0] === 'notas' || p[0] === 'dec') && !t.quem) { t.quem = S.nome; t.quando = op.q; } if (p[0] === 'check' || p[0] === 'lib' || (p[2] === 'med' && /^f/.test(p[4]))) { t.por = S.nome; t.em = op.q; } }
+function dsAplica(doc, op) { var t = doc, p = op.p, i; for (i = 0; i < p.length - 1; i++) { if (!t[p[i]] || typeof t[p[i]] !== 'object') t[p[i]] = {}; t = t[p[i]]; } t[p[p.length - 1]] = op.v; if ((p[0] === 'notas' || p[0] === 'dec') && !t.quem) { t.quem = S.nome; t.quando = op.q; } if (p[0] === 'check' || p[0] === 'lib' || ((p[2] === 'med' || p[2] === 'par' || p[2] === 'pd' || p[2] === 'ab' || p[2] === 'ob') && /^f/.test(p[4]) && p[4] !== 'fonly')) { t.por = S.nome; t.em = op.q; } }
 function dsSet(p, v) {
   var op = { p: p, v: v, q: dsAgora() }, f = dsFila();
   dsAplica(DS.doc, op); f.push({ u: dsId('o'), id: DS.id, nome: S.nome, op: op });
@@ -87,7 +87,7 @@ function dsEnviarFoto() {
       DS.env = false;
       if (!r || (!r.ok && !r.negada)) { dsStatus(); dsDepois(); return; }
       if (r.negada) aviso('Foto não aceita: ' + r.erro, true, 6000);
-      else if (DS.doc && DS.id === x.id) { DS.doc.fotos = DS.doc.fotos || {}; DS.doc.fotos[x.fid] = DS.doc.fotos[x.fid] || { amb: x.meta.amb, fase: x.meta.fase, cat: x.meta.cat, leg: x.meta.leg, quem: S.nome, quando: x.meta.q }; guardar('sm_dos_' + DS.id, DS.doc); }
+      else if (DS.doc && DS.id === x.id) { DS.doc.fotos = DS.doc.fotos || {}; DS.doc.fotos[x.fid] = DS.doc.fotos[x.fid] || { amb: x.meta.amb, fase: x.meta.fase, cat: x.meta.cat, leg: x.meta.leg, par: x.meta.par || '', pin: x.meta.pin || '', quem: S.nome, quando: x.meta.q }; guardar('sm_dos_' + DS.id, DS.doc); }
       dsTx('fila', function (s) { return s.delete(x.fid); }); dsTx('img', function (s) { return s.put(x.mini, x.fid); });
       DS.fotos = DS.fotos.filter(function (y) { return y.fid !== x.fid; });
       dsStatus(); dsEnviar();
@@ -106,7 +106,7 @@ function dsFotoNova(arqs, meta) {
     var u = URL.createObjectURL(a), im = new Image();
     im.onload = function () {
       var x = null;
-      try { x = { fid: dsId('f'), id: id, nome: S.nome, meta: { amb: meta.amb, fase: meta.fase, cat: meta.cat, leg: '', q: dsAgora() }, img: dsJpg(im, 1800, 0.82), mini: dsJpg(im, 320, 0.7) }; } catch (e) {}
+      try { x = { fid: dsId('f'), id: id, nome: S.nome, meta: { amb: meta.amb, fase: meta.fase, cat: meta.cat, leg: '', par: meta.par || '', pin: meta.pin || '', q: dsAgora() }, img: dsJpg(im, 1800, 0.82), mini: dsJpg(im, 320, 0.7) }; } catch (e) {}
       URL.revokeObjectURL(u);
       if (!x) { aviso('Não consegui preparar a foto.', true); um(); return; }
       dsTx('fila', function (s) { return s.put(x); }, function (r, falhou) {
@@ -213,7 +213,7 @@ function dsAbre(id, pid) {
     var f = document.activeElement; if (JSON.stringify(DS.doc) !== a && (S.tela === 'dosd' || S.tela === 'dosa') && !(f && f.closest && f.closest('#app') && /INPUT|TEXTAREA|SELECT/.test(f.tagName))) dsRefaz();
   });
 }
-function dsRefaz() { if (!DS.doc) return; if (S.tela === 'dosa') dsAmb(); else if (S.tela === 'dosd') dsTela(); }
+function dsRefaz() { if (!DS.doc) return; if (S.tela === 'dosp') { if (PL.fo && $('#pl-fo')) plFotos(PL.fo[0], PL.fo[1]); return; } if (S.tela === 'dosa') dsAmb(); else if (S.tela === 'dosd') dsTela(); }
 function dsVivos(o) { o = o || {}; return Object.keys(o).filter(function (k) { return o[k] && !o[k].apagado; }); }
 function dsCampo(base, f, val, pode) {
   var p = base + '/' + f[0], t = f[2], dis = pode ? '' : ' disabled', v = val == null ? '' : val;
@@ -238,6 +238,7 @@ function dsTela() {
   else if (DS.fase === 'tec') {
     h += dsVivos(d.amb).sort(function (a, b) { return (d.amb[a].ord || 0) - (d.amb[b].ord || 0); }).map(function (k) {
       var a = d.amb[k], ms = dsVivos(a.med), fi = ms.filter(function (m) { return dsFina(a.med[m]) != null; }).length, al = ms.filter(function (m) { return dsAviso(a.med[m]); }).length;
+      var pw = plParedes(k, 'f'), pm = pw.filter(function (w) { return dsFina(w.w) != null; }).length; al += pw.filter(function (w) { return dsAviso(w.w); }).length; ms = ms.concat(pw); fi += pm;
       return '<div class="cli" data-am="' + esc(k) + '"><div class="t"><b>' + esc(a.nome) + '</b><span>' + (al ? '⚠ ' + al : '') + '</span></div><div class="sit">' + (ms.length ? 'Medida fina ' + fi + ' de ' + ms.length : 'Sem medidas') + ' · ' + dsFotosDe(k).length + ' fotos</div></div>';
     }).join('') || '<div class="vazio" style="padding:24px">Nenhum ambiente ainda.</div>';
     if (dsPodeTec()) h += '<button class="bt o" id="ds-am">+ Ambiente</button>';
@@ -276,14 +277,15 @@ function dsAmb() {
   S.tela = 'dosa'; cab(a.nome, true, false);
   h = dsTopo() + (S.adm ? '<div class="box">' + dsCampo(b, ['nome', 'Ambiente'], a.nome, true) + dsCampo(b, ['pedido', 'O que o cliente quer aqui', 'area'], a.pedido, true) + '</div>' : a.pedido ? '<div class="box"><b>O que o cliente quer</b><div class="ds-n">' + esc(a.pedido) + '</div></div>' : '');
   var ms = dsVivos(a.med);
-  h += '<div class="cli-g">Medidas (mm)</div>' + (pd ? dsTrHtml() : '') + '<div class="box">' + ms.map(function (m) {
+  h += '<div class="cli-g">Planta</div><div class="box" style="padding:8px">' + plMini(k) + '<button class="bt" id="ds-pl">' + (dsVivos(a.par).length ? 'Abrir planta e 3D' : pd ? 'Desenhar a planta' : 'Planta') + '</button></div>';
+  h += '<details' + (ms.length ? ' open' : '') + '><summary>Medidas avulsas (mm)' + (ms.length ? ' · ' + ms.length : '') + '</summary>' + (pd ? dsTrHtml() : '') + '<div class="box">' + ms.map(function (m) {
     var x = a.med[m], p = b + '/med/' + m, tem3 = [x.fb, x.fm, x.fc].some(function (v) { return v != null && v !== ''; }), ab = tem3 || DS.ab3 === m, nm = S.adm || (pd && (x.ini == null || x.ini === ''));
     return '<div class="ds-it">' + (nm ? '<input data-p="' + p + '/nome" placeholder="O que é (ex.: parede da pia)" maxlength="200" value="' + esc(x.nome || '') + '">' : '<b>' + esc(x.nome || 'Medida') + '</b>') +
       '<div class="g2">' + '<div>' + (S.adm ? dsCampo(p, ['ini', 'Inicial', 'n'], x.ini, true) : '<label>Inicial</label><div style="padding:11px 0"><b>' + (x.ini != null && x.ini !== '' ? mm(x.ini) : '—') + '</b></div>') + '</div><div>' + (pd ? dsCampo(p, ['fina', 'Fina', 'n'], x.fina, true) : '<label>Fina</label><div style="padding:11px 0"><b>' + (dsFina(x) != null ? mm(dsFina(x)) : '—') + '</b></div>') + '</div></div>' +
       (ab ? '<div class="g3">' + [['fb', 'Embaixo', 'n'], ['fm', 'Meio', 'n'], ['fc', 'Em cima', 'n']].map(function (f) { return '<div>' + dsCampo(p, f, x[f[0]], pd) + '</div>'; }).join('') + '</div>' : '') +
       '<div class="ds-av" data-av="' + esc(m) + '">' + (dsAviso(x) ? '⚠ ' + dsAviso(x) : '') + '</div>' + (x.por && x.em ? '<div class="info">Fina: ' + esc(x.por) + ' · ' + esc(x.em) + '</div>' : '') +
       (pd && !ab ? '<button class="ds-l" data-m3="' + esc(m) + '">+ embaixo, meio e em cima</button>' : '') + (nm ? '<button class="ds-l x" data-mx="' + esc(m) + '">Apagar</button>' : '') + '</div>';
-  }).join('') + (pd ? '<button class="ds-l" id="ds-mm">+ Medida</button>' : ms.length ? '' : '<div class="info">Nenhuma medida.</div>') + '</div>';
+  }).join('') + (pd ? '<button class="ds-l" id="ds-mm">+ Medida</button>' : ms.length ? '' : '<div class="info">Nenhuma medida.</div>') + '</div></details>';
   DS_TEC.forEach(function (g) { var c = g[1].map(function (f) { return dsCampo(b + '/tec', f, (a.tec || {})[f[0]], pd); }).join(''); if (c) h += '<div class="cli-g">' + g[0] + '</div><div class="box">' + c + '</div>'; });
   var es = dsVivos(a.ele);
   if (pd || es.length) h += '<div class="cli-g">Eletrodomésticos</div><div class="box">' + es.map(function (e) {
@@ -327,7 +329,7 @@ function dsLigar() {
     if (!confirm(f ? 'Faltam ' + f + ' item(ns) do checklist. Liberar mesmo assim?' : 'Liberar para produção?')) return;
     dsSet(['lib', 'falta'], f); dsSet(['lib', 'ok'], true); dsTela();
   });
-  L('#ds-h', dsHist); L('#ds-tr', dsTrena);
+  L('#ds-h', dsHist); L('#ds-tr', dsTrena); L('#ds-pl', function () { plAbre(DS.amb); });
 }
 $('#app').addEventListener('change', function (e) {
   var i = e.target, p = i.dataset && i.dataset.p; if (!p || (S.tela !== 'dosd' && S.tela !== 'dosa')) return;
@@ -349,7 +351,7 @@ function dsMm(s) {
 var TR = { dev: null, ch: null, alvo: '', nome: '' };
 var TR_BOSCH = ['02a6c0d0-0451-4000-b000-fb3210111989', '02a6c0d1-0451-4000-b000-fb3210111989'], TR_LEICA = ['3ab10100-f831-4395-b29d-570977d5bf94', '3ab10101-f831-4395-b29d-570977d5bf94'];
 function dsTrHtml() { return '<button class="bt c" id="ds-tr" style="margin-bottom:8px">' + (TR.dev ? '● Trena: ' + esc(TR.nome) + ' (desconectar)' : 'Conectar trena laser') + '</button>'; }
-function dsTrBt() { var b = $('#ds-tr'); if (b) b.textContent = TR.dev ? '● Trena: ' + TR.nome + ' (desconectar)' : 'Conectar trena laser'; }
+function dsTrBt() { if ($('#pl-tr')) $('#pl-tr').textContent = TR.dev ? '● Trena' : 'Trena'; var b = $('#ds-tr'); if (b) b.textContent = TR.dev ? '● Trena: ' + TR.nome + ' (desconectar)' : 'Conectar trena laser'; }
 function dsTrena() {
   if (TR.dev) { try { TR.dev.gatt.disconnect(); } catch (e) {} TR.dev = null; dsTrBt(); return; }
   if (!navigator.bluetooth) { aviso('Este navegador não conecta por Bluetooth (no iPhone não é possível). Digite à mão ou use a trena em modo teclado.', true, 7000); return; }
@@ -372,6 +374,7 @@ function dsTrLeu(dv, bosch) {
   if (bosch) { if (dv.byteLength < 11 || dv.getUint8(0) !== 0xC0 || dv.getUint8(1) !== 0x55 || dv.getUint8(2) !== 0x10 || dv.getUint8(3) !== 0x06) return; m = dv.getFloat32(7, true); }
   else { if (dv.byteLength < 4) return; m = dv.getFloat32(0, true); }
   if (!(m > 0.01 && m < 300)) return;
+  if (S.tela === 'dosp') { if (!$('#pl-fo')) plTrena(Math.round(m * 10000) / 10); return; }
   var i = TR.alvo && document.querySelector('#app [data-p="' + TR.alvo + '"]:not(:disabled)');
   if (!i || S.tela !== 'dosa') { aviso('Trena: ' + mm(Math.round(m * 1000)) + ' mm. Toque no campo antes de medir.', false, 4000); return; }
   i.value = mm(Math.round(m * 10000) / 10); i.dispatchEvent(new Event('change', { bubbles: true }));
@@ -384,17 +387,18 @@ $('#app').addEventListener('focusin', function (e) { if (e.target.dataset && e.t
 function dsHist() {
   S.tela = 'dosh'; cab('Alterações', true, false); $('#app').innerHTML = '<div class="vazio">Carregando…</div>';
   var rot = {}; DS_CONTATO.concat(DS_PROP, DS_ELE, DS_CHECK).forEach(function (f) { rot[f[0]] = f[1]; }); DS_TEC.forEach(function (g) { g[1].forEach(function (f) { rot[f[0]] = f[1]; }); });
-  var x2 = { ini: 'Inicial', fina: 'Fina', fb: 'Embaixo', fm: 'Meio', fc: 'Em cima', apagado: 'Apagado', t: 'Texto', imp: '⚠', res: 'Resolvido', ok: 'Marcado', leg: 'Legenda', cat: 'Tipo', pedido: 'Pedido', falta: 'Itens em aberto' }, onde = { contato: 'Contato', prop: 'Proposta', notas: 'Anotação', dec: 'Decisão', check: 'Checklist', lib: 'Liberação', fotos: 'Foto' };
+  var x2 = { ini: 'Inicial', fina: 'Fina', fb: 'Embaixo', fm: 'Meio', fc: 'Em cima', ang: 'Ângulo inicial', fang: 'Ângulo fino', dir: 'Direção', ord: 'Ordem', fech: 'Planta fechada', fonly: 'Criado na fina', foff: 'Tirado na fina', rp: 'Rodapé', rt: 'Rodateto', rph: 'Rodapé altura', rpe: 'Rodapé espessura', rth: 'Rodateto altura', rte: 'Rodateto espessura', rp_h: 'Rodapé altura', rp_e: 'Rodapé espessura', rt_h: 'Rodateto altura', rt_e: 'Rodateto espessura', esp: 'Espessura', flarg: 'Largura fina', falt: 'Altura fina', fpeit: 'Peitoril fino', fdist: 'Distância fina', peit: 'Peitoril', dist: 'Distância', tipo: 'Tipo', ref: 'Referência', prof: 'Profundidade', base: 'Altura do piso', d1: 'Distância 1', d2: 'Distância 2', r1: 'Referência 1', r2: 'Referência 2', fr1: 'Referência 1', fr2: 'Referência 2', fprof: 'Profundidade fina', fbase: 'Altura do piso fina', fd1: 'Distância 1 fina', fd2: 'Distância 2 fina', apagado: 'Apagado', t: 'Texto', imp: '⚠', res: 'Resolvido', ok: 'Marcado', leg: 'Legenda', cat: 'Tipo', pedido: 'Pedido', falta: 'Itens em aberto' }, onde = { contato: 'Contato', prop: 'Proposta', notas: 'Anotação', dec: 'Decisão', check: 'Checklist', lib: 'Liberação', fotos: 'Foto' };
   var val = function (v) { return v == null || v === '' ? '—' : v === true ? 'sim' : v === false ? 'não' : String(v).slice(0, 120); };
   chama('dossieHist', { id: DS.id }, function (r) {
     if (S.tela !== 'dosh') return;
     $('#app').innerHTML = '<div class="box">' + (r.itens.map(function (h) {
-      var p = h.p.split('/'), k = p[p.length - 1], a = p[0] === 'amb' ? DS.doc.amb[p[1]] : null, it = a && p.length === 5 && a[p[2]] && a[p[2]][p[3]], w = a ? a.nome + (it && it.nome ? ' · ' + it.nome : '') : p[0] === 'check' ? 'Checklist · ' + (rot[p[1]] || (DS.doc.check[p[1]] || {}).nome || '') : onde[p[0]] || p[0];
+      var p = h.p.split('/'), k = p[p.length - 1], a = p[0] === 'amb' ? DS.doc.amb[p[1]] : null, it = a && p.length === 5 && a[p[2]] && a[p[2]][p[3]], w = a ? a.nome + (p[2] === 'par' ? ' · parede' : p[2] === 'ab' ? ' · porta/janela' : p[2] === 'pd' ? ' · pé-direito' : p[2] === 'pin' ? ' · ponto de foto' : p[2] === 'ob' ? ' · coluna/viga/recuo' : '') + (it && it.nome ? ' · ' + it.nome : '') : p[0] === 'check' ? 'Checklist · ' + (rot[p[1]] || (DS.doc.check[p[1]] || {}).nome || '') : onde[p[0]] || p[0];
       return '<div class="hi"><div class="hq"><b>' + esc(h.quem) + '</b><span>' + esc(h.q) + '</span></div><div class="hd">' + esc(w) + ' · ' + esc(x2[k] || rot[k] || k) + ': ' + esc(val(h.de)) + ' → <b>' + esc(val(h.para)) + '</b></div></div>';
     }).join('') || '<div class="vazio">Nada alterado ainda.</div>') + '</div>';
   });
 }
 function dsVoltar() { // true = tratou
+  if (S.tela === 'dosp') { plSair(); return true; }
   if (S.tela === 'dosa') { S.tela = 'dosd'; dsTela(); return true; }
   if (S.tela === 'dosh') { dsTela(); return true; }
   if (S.tela === 'dosd') { if (DS.volta) { S.aba = 'etapas'; cliente(DS.volta); } else dossies(); return true; }

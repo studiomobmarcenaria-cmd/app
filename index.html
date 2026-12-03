@@ -306,7 +306,7 @@ function carregar(depois) {
 function cab(t, voltar, novo) {
   $('#titulo').textContent = t; $('#voltar').style.display = voltar ? '' : 'none'; $('#novo').style.display = novo ? '' : 'none';
   document.body.classList.toggle('sn', S.tela === 'espera' || S.tela === 'ed');
-  var ir = { clis: 'clientes', cli: 'clientes', agenda: 'clientes', dos: 'clientes', dosd: 'clientes', dosa: 'clientes', dosh: 'clientes', dosn: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais' }[S.tela] || 'estoque';
+  var ir = { clis: 'clientes', cli: 'clientes', agenda: 'clientes', dos: 'clientes', dosd: 'clientes', dosp: 'clientes', dosa: 'clientes', dosh: 'clientes', dosn: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais' }[S.tela] || 'estoque';
   [].forEach.call(document.querySelectorAll('#nav button'), function (b) { b.classList.toggle('on', b.dataset.ir === ir); });
   faixa(); if (cab.k !== S.tela + t) { cab.k = S.tela + t; window.scrollTo(0, 0); }
 }
@@ -1215,4 +1215,4 @@ function abrir3d(url) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-</script><script src="dossie.js"></script></body></html>
+</script><script src="dossie.js"></script><script src="planta.js"></script></body></html>
