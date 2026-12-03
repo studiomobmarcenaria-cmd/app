@@ -189,11 +189,14 @@ function rodar(fn, arg, ok, falha) {
     .then(function (r) { return r.json(); }).then(ok).catch(function (e) { falha(e && e.message ? e : { message: 'sem internet?' }); });
 }
 function chama(fn, arg, ok) {
-  aviso('Aguarde…', false, 0);
   if (arg === undefined) arg = {};
+  var ac = fn === 'acao' && arg.acao !== 'ver';
+  if (ac && S.ocup) { aviso('Já está enviando, aguarde…', false, 0); return; } // 03/12: toque repetido não envia de novo
+  aviso(ac ? 'Enviando…' : 'Aguarde…', false, 0);
+  if (ac) { var tx = JSON.stringify(arg); if (!S.opF || S.opF.tx !== tx) S.opF = { tx: tx, id: 'o' + Date.now() + Math.random().toString(36).slice(2, 8) }; arg.op = S.opF.id; S.ocup = true; var oc = S.opF; setTimeout(function () { if (S.opF === oc) S.ocup = false; }, 60000); } // falhou e tentou de novo = mesmo código
   arg.tok = S.tok; arg.quem = S.nome;
-  rodar(fn, arg, function (res) { aviso(''); if (res && res.acesso) { aguardar(res.acesso); return; } if (res && res.pendente) { aviso(res.msg, false, 5000); if (S.lista.length) lista(); else carregar(); return; } if (!res || !res.ok) { aviso((res && res.erro) || 'Erro', true, 5000); return; } ok(res); },
-    function (e) { aviso('Erro: ' + (e && e.message || e), true, 6000); });
+  rodar(fn, arg, function (res) { if (ac) { S.ocup = false; S.opF = null; } aviso(''); if (res && res.acesso) { aguardar(res.acesso); return; } if (res && res.pendente) { aviso(res.msg, false, 5000); if (S.lista.length) lista(); else carregar(); return; } if (!res || !res.ok) { aviso((res && res.erro) || 'Erro', true, 5000); return; } ok(res); },
+    function (e) { if (ac) S.ocup = false; aviso('Erro: ' + (e && e.message || e), true, 6000); });
 }
 function ler(fn, arg, ok) {
   arg.tok = S.tok; arg.quem = S.nome;
