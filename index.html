@@ -525,11 +525,23 @@ function cAlvos(ps) {
   var bb = cBB(ps), out = [], o = cOrto(ps);
   var v = o ? ps : [[bb[0], bb[1]], [bb[2], bb[1]], [bb[2], bb[3]], [bb[0], bb[3]]], n = v.length;
   if (cArea(v) < 0) v = v.slice().reverse();
+  if (o) { v = v.filter(function (p, i) { var a = v[(i - 1 + n) % n], b = v[(i + 1) % n]; return [0, 1].every(function (e) { return Math.abs(a[e] - p[e]) >= 0.5 || Math.abs(b[e] - p[e]) >= 0.5; }); }); n = v.length; }
   var dir = function (a, b) { return Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? [b[0] > a[0] ? 1 : -1, 0] : [0, b[1] > a[1] ? 1 : -1]; };
   v.forEach(function (a, i) {
     var b = v[(i + 1) % n], d = dir(a, b), nn = [-d[1], d[0]];
     var ext = d[0] ? Math.abs(a[1] - (nn[1] > 0 ? bb[1] : bb[3])) < 0.5 : Math.abs(a[0] - (nn[0] > 0 ? bb[0] : bb[2])) < 0.5;
-    out.push({ t: 'lado', a: a, b: b, n: nn, ext: ext });
+    out.push({ t: 'lado', a: a, b: b, n: nn, d: d, ext: ext });
+  });
+  // pontas por onde a linha pode encurtar: viz = lado vizinho que anda para dentro (só canto para fora)
+  var lados = out.slice();
+  lados.forEach(function (l, i) {
+    var an = lados[(i - 1 + n) % n], px = lados[(i + 1) % n], cr = function (p, q) { return p.d[0] * q.d[1] - p.d[1] * q.d[0] > 0; }, m = l.d[0] + l.d[1] > 0;
+    var nome = l.d[0] ? ['Direita', 'Esquerda'] : ['Em cima', 'Embaixo'];
+    l.L = Math.abs(l.d[0] ? l.b[0] - l.a[0] : l.b[1] - l.a[1]); l.fins = [];
+    if (cr(l, px)) l.fins.push({ viz: px, nome: nome[m ? 0 : 1] });
+    if (cr(an, l)) l.fins.push({ viz: an, nome: nome[m ? 1 : 0] });
+    l.fins.sort(function (p, q) { return nome.indexOf(p.nome) - nome.indexOf(q.nome); });
+    l.tanto = o && n === 4; // retângulo: tanto faz a ponta
   });
   if (o) v.forEach(function (p, i) {
     var d0 = dir(v[(i - 1 + n) % n], p), d1 = dir(p, v[(i + 1) % n]);
@@ -600,10 +612,12 @@ function cCalc() {
     return Math.abs(Math.abs(cArea(D.pts)) - cArea(z.pts)) < 1 ? { erro: 'O recorte está fora da peça.' } : z;
   }
   var al = cAlvos(D.pts)[C.sel]; if (!al) return null;
-  var bb = cBB(D.pts), x = num($('#c-x') && $('#c-x').value), y = num($('#c-y') && $('#c-y').value), dim = al.t === 'lado' && al.n[1] ? bb[3] - bb[1] : bb[2] - bb[0];
+  var bb = cBB(D.pts), x = num($('#c-x') && $('#c-x').value), y = num($('#c-y') && $('#c-y').value), dim = al.L;
   if (!(x > 0) || (al.t === 'canto' && !(y > 0))) return null;
-  if (al.t === 'lado' && al.ext && C.modo === 'sobrou') { if (x >= dim) return { erro: 'Já tem ' + mm(dim) + ' mm: digite menos.' }; x = dim - x; }
-  if (al.t === 'lado' ? x >= dim : (x >= bb[2] - bb[0] && y >= bb[3] - bb[1])) return { erro: 'O corte tira a peça inteira.' };
+  if (al.t === 'lado' && !al.fins.length) return { erro: 'Essa linha não encurta: toque na linha vizinha.' };
+  if (al.t === 'lado' && C.modo === 'sobrou') { if (x >= dim) return { erro: 'Já tem ' + mm(dim) + ' mm: digite menos.' }; x = dim - x; }
+  if (al.t === 'lado' && x >= dim) return { erro: 'A linha tem ' + mm(dim) + ' mm: digite menos.' };
+  if (al.t === 'lado') al = (al.fins[C.fim] || al.fins[0]).viz; else if ((x >= bb[2] - bb[0] && y >= bb[3] - bb[1])) return { erro: 'O corte tira a peça inteira.' };
   var R = cRet(al, x, y), r = cOrto(D.pts) ? cTirar(D.pts, R) : cReto(D.pts, al, x);
   return r || { erro: 'O corte tira a peça inteira.' };
 }
@@ -616,18 +630,20 @@ function cIniciar() { C = { sel: -1, modo: 'fora', hist: [], sub: 'lado', recs: 
   }; });
   cRecIniciar();
   $('#c-desf').onclick = function () { if (!C.hist.length) return; D.pts = C.hist.pop(); C.sel = -1; C.recs = []; C.rs = -1; cForm(); cDesenhar(); };
-  $('#c-svg').onclick = function (e) { if (C.sub === 'rec') return; var t = e.target.closest('[data-c]'); if (!t) return; C.sel = Number(t.dataset.c); cForm(); cDesenhar(); if ($('#c-x')) $('#c-x').focus(); };
+  $('#c-svg').onclick = function (e) { if (C.sub === 'rec') return; var t = e.target.closest('[data-c]'); if (!t) return; C.sel = Number(t.dataset.c); C.fim = 0; cForm(); cDesenhar(); if ($('#c-x')) $('#c-x').focus(); };
   cForm(); cDesenhar();
 }
 function cForm() {
   var al = cAlvos(D.pts)[C.sel], f = $('#c-form'); $('#c-desf').style.display = C.hist.length ? '' : 'none';
   C.ruim = false; if (C.sub === 'rec') return cRecForm(f);
-  $('#c-info').textContent = al ? (al.t === 'canto' ? 'Canto: medidas do pedaço que saiu.' : 'Lado marcado: quanto saiu ou quanto ficou?') : C.hist.length ? 'Cortou mais? Toque em outro lado. Senão, salve.' : 'Toque no lado que cortou (linha) ou no canto (bolinha) se tirou só um pedaço.';
-  if (!al) { f.innerHTML = ''; return; }
+  $('#c-info').textContent = al ? (al.t === 'canto' ? 'Canto: medidas do pedaço que saiu.' : !al.fins.length ? 'Essa linha não encurta: toque na linha vizinha.' : 'Linha de ' + mm(al.L) + ' mm: quanto tirou dela ou com quanto ela ficou?') : C.hist.length ? 'Cortou mais? Toque em outro lado. Senão, salve.' : 'Toque no lado que cortou (linha) ou no canto (bolinha) se tirou só um pedaço.';
+  if (!al || (al.t === 'lado' && !al.fins.length)) { f.innerHTML = ''; return; }
   f.innerHTML = (al.t === 'canto' ? '<div class="g2"><div><label>Comprimento (mm)</label><input id="c-x" inputmode="decimal"></div><div><label>Largura (mm)</label><input id="c-y" inputmode="decimal"></div></div>'
-    : (al.ext ? '<div class="seg"><button data-cm="fora" class="' + (C.modo === 'fora' ? 'on' : '') + '">Tirei</button><button data-cm="sobrou" class="' + (C.modo === 'sobrou' ? 'on' : '') + '">Ficou com</button></div>' : '') +
+    : '<div class="seg"><button data-cm="fora" class="' + (C.modo === 'fora' ? 'on' : '') + '">Tirei</button><button data-cm="sobrou" class="' + (C.modo === 'sobrou' ? 'on' : '') + '">Ficou com</button></div>' +
+      (al.fins.length > 1 && !al.tanto ? '<label>Cortou em qual ponta?</label><div class="seg">' + al.fins.map(function (p, i) { return '<button data-cf="' + i + '" class="' + (C.fim === i ? 'on' : '') + '">' + p.nome + '</button>'; }).join('') + '</div>' : '') +
       '<label>Medida (mm)</label><input id="c-x" inputmode="decimal">') + '<button class="bt" id="c-ok" style="margin-top:10px">Cortar</button>';
   [].forEach.call(f.querySelectorAll('[data-cm]'), function (b) { b.onclick = function () { C.modo = b.dataset.cm; [].forEach.call(f.querySelectorAll('[data-cm]'), function (z) { z.classList.toggle('on', z === b); }); cDesenhar(); }; });
+  [].forEach.call(f.querySelectorAll('[data-cf]'), function (b) { b.onclick = function () { C.fim = Number(b.dataset.cf); [].forEach.call(f.querySelectorAll('[data-cf]'), function (z) { z.classList.toggle('on', z === b); }); cDesenhar(); }; });
   [].forEach.call(f.querySelectorAll('input'), function (i) { i.oninput = cDesenhar; i.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); cOk(); } }; });
   $('#c-ok').onclick = cOk;
 }
