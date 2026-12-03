@@ -44,5 +44,5 @@ function puLigarBts() {
   if ($('#m-pt')) $('#m-pt').onclick = function () { chama('pushTeste', {}, function () { aviso('Enviado: deve chegar em segundos.'); }); };
 }
 // toque na notificação → abre a parte certa
-function puIr(ir) { if (!ir || !S.adm) return; CEN.aba = ir === 'pes' ? 'pes' : 'ped'; if (S.tela === 'ed' || /^dos/.test(S.tela)) { cenLer(); aviso('Há pedido novo na Central.', false, 5000); } else central(); }
+function puIr(ir) { if (!ir || !temCen()) return; CEN.aba = ir === 'pes' ? 'pes' : 'ped'; if (S.tela === 'ed' || /^dos/.test(S.tela)) { cenLer(); aviso('Há pedido novo na Central.', false, 5000); } else central(); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.sm === 'ir') puIr(e.data.ir); else if (e.data && e.data.sm === 'novo') cenLer(); });

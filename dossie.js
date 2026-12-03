@@ -160,7 +160,7 @@ function dsVer(fid) {
 }
 
 // ---------------------------------------------------------------- lista
-function dsAdm() { return S.adm; }
+function dsAdm() { return temP('dosadm'); }
 function dsTec() { return DS.doc && DS.doc.papel === 'tec'; }
 function dsPodeTec() { return dsAdm() || dsTec(); }
 function dossies() {
@@ -170,7 +170,7 @@ function dossies() {
   dsFilaFotos(dsEnviar);
 }
 function dsLista(l) {
-  $('#app').innerHTML = (S.adm ? '<button class="bt" id="ds-novo" style="margin-bottom:12px">Novo cliente</button>' : '') + '<div class="barra"><span class="lupa">⌕</span><input id="ds-b" placeholder="Buscar cliente ou OS…" value="' + esc(DS.busca || '') + '"></div><div id="ds-l"></div>';
+  $('#app').innerHTML = (temP('dosadm') ? '<button class="bt" id="ds-novo" style="margin-bottom:12px">Novo cliente</button>' : '') + '<div class="barra"><span class="lupa">⌕</span><input id="ds-b" placeholder="Buscar cliente ou OS…" value="' + esc(DS.busca || '') + '"></div><div id="ds-l"></div>';
   var des = function () {
     var q = norm2(DS.busca), x = l.filter(function (d) { return !q || norm2(d.nome + ' ' + (d.os.numero || '')).indexOf(q) >= 0; });
     $('#ds-l').innerHTML = x.map(function (d) { return '<div class="cli" data-d="' + esc(d.id) + '"><div class="t"><b>' + esc(d.nome) + '</b><span>' + (d.os.numero ? 'OS ' + esc(d.os.numero) : 'Sem OS') + '</span></div><div class="sit' + (d.lib ? ' on' : '') + '">' + (d.lib ? 'Liberado para produção' : 'Em preparação · desde ' + esc(String(d.criado).slice(0, 10))) + '</div></div>'; }).join('') || '<div class="vazio">Nenhum dossiê.</div>';
@@ -225,17 +225,17 @@ function dsCampo(base, f, val, pode) {
 }
 function dsTopo() { return '<div id="ds-st" class="ds-s"></div>'; }
 function dsTela() {
-  var d = DS.doc, ab = S.adm ? [['contato', 'Contato'], ['prop', 'Proposta'], ['tec', 'Ambientes'], ['check', 'Checklist'], ['dec', 'Decisões']] : [['contato', 'Contato'], ['tec', 'Ambientes'], ['check', 'Checklist'], ['dec', 'Decisões']], h = '';
-  S.tela = 'dosd'; if (!S.adm && DS.fase === 'prop') DS.fase = 'contato';
+  var d = DS.doc, ab = temP('valores') ? [['contato', 'Contato'], ['prop', 'Proposta'], ['tec', 'Ambientes'], ['check', 'Checklist'], ['dec', 'Decisões']] : [['contato', 'Contato'], ['tec', 'Ambientes'], ['check', 'Checklist'], ['dec', 'Decisões']], h = '';
+  S.tela = 'dosd'; if (!temP('valores') && DS.fase === 'prop') DS.fase = 'contato';
   cab((d.contato && d.contato.nome) || 'Dossiê', true, false);
   var os = d.os || {};
-  h = '<div class="info" style="margin:0 2px">' + (os.numero ? 'OS ' + esc(os.numero) + (os.descricao ? ' · ' + esc(os.descricao) : '') : 'Sem OS') + (S.adm ? ' · <a class="lnk2" data-dsos="1">' + (os.numero ? 'Trocar OS' : 'Vincular OS') + '</a>' : '') + (d.lib && d.lib.ok ? ' · <b style="color:var(--vd)">Liberado</b>' : '') + '</div>' + dsTopo() +
+  h = '<div class="info" style="margin:0 2px">' + (os.numero ? 'OS ' + esc(os.numero) + (os.descricao ? ' · ' + esc(os.descricao) : '') : 'Sem OS') + (temP('dosadm') ? ' · <a class="lnk2" data-dsos="1">' + (os.numero ? 'Trocar OS' : 'Vincular OS') + '</a>' : '') + (d.lib && d.lib.ok ? ' · <b style="color:var(--vd)">Liberado</b>' : '') + '</div>' + dsTopo() +
     '<div class="ds-f">' + ab.map(function (a) { return '<button class="chip' + (DS.fase === a[0] ? ' on' : '') + '" data-fs="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>';
   if (DS.fase === 'contato') {
     var c = d.contato || {};
     if (c.tel || c.end) h += '<div class="g2" style="margin-bottom:10px">' + (c.tel ? '<a class="bt o" style="text-align:center;text-decoration:none" href="tel:' + esc(String(c.tel).replace(/[^\d+]/g, '')) + '">Ligar</a>' : '') + (c.end ? '<a class="bt o" style="text-align:center;text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.end) + '">Mapa</a>' : '') + '</div>';
-    h += '<div class="box">' + DS_CONTATO.map(function (f) { return f[2] === 'adm' && !S.adm ? '' : dsCampo('contato', f, c[f[0]], S.adm); }).join('') + '</div><div class="cli-g">Fotos iniciais e referências</div><div class="box">' + dsFotosHtml('', 'ini', S.adm) + '</div>';
-  } else if (DS.fase === 'prop') h += '<div class="box">' + DS_PROP.map(function (f) { return dsCampo('prop', f, (d.prop || {})[f[0]], true); }).join('') + '</div>';
+    h += '<div class="box">' + DS_CONTATO.map(function (f) { return f[2] === 'adm' && !temP('valores') ? '' : dsCampo('contato', f, c[f[0]], temP('dosadm')); }).join('') + '</div><div class="cli-g">Fotos iniciais e referências</div><div class="box">' + dsFotosHtml('', 'ini', temP('dosadm')) + '</div>';
+  } else if (DS.fase === 'prop') h += '<div class="box">' + DS_PROP.map(function (f) { return dsCampo('prop', f, (d.prop || {})[f[0]], temP('dosadm')); }).join('') + '</div>';
   else if (DS.fase === 'tec') {
     h += dsVivos(d.amb).sort(function (a, b) { return (d.amb[a].ord || 0) - (d.amb[b].ord || 0); }).map(function (k) {
       var a = d.amb[k], ms = dsVivos(a.med), fi = ms.filter(function (m) { return dsFina(a.med[m]) != null; }).length, al = ms.filter(function (m) { return dsAviso(a.med[m]); }).length;
@@ -276,13 +276,13 @@ function dsAmb() {
   var d = DS.doc, a = d.amb && d.amb[DS.amb], k = DS.amb, b = 'amb/' + k, pd = dsPodeTec(), h;
   if (!a || a.apagado) { S.tela = 'dosd'; dsTela(); return; }
   S.tela = 'dosa'; cab(a.nome, true, false);
-  h = dsTopo() + (S.adm ? '<div class="box">' + dsCampo(b, ['nome', 'Ambiente'], a.nome, true) + dsCampo(b, ['pedido', 'O que o cliente quer aqui', 'area'], a.pedido, true) + '</div>' : a.pedido ? '<div class="box"><b>O que o cliente quer</b><div class="ds-n">' + esc(a.pedido) + '</div></div>' : '');
+  h = dsTopo() + (temP('dosadm') ? '<div class="box">' + dsCampo(b, ['nome', 'Ambiente'], a.nome, true) + dsCampo(b, ['pedido', 'O que o cliente quer aqui', 'area'], a.pedido, true) + '</div>' : a.pedido ? '<div class="box"><b>O que o cliente quer</b><div class="ds-n">' + esc(a.pedido) + '</div></div>' : '');
   var ms = dsVivos(a.med);
   h += '<div class="cli-g">Planta</div><div class="box" style="padding:8px">' + plMini(k) + '<button class="bt" id="ds-pl">' + (dsVivos(a.par).length ? 'Abrir planta e 3D' : pd ? 'Desenhar a planta' : 'Planta') + '</button></div>';
   h += '<details' + (ms.length ? ' open' : '') + '><summary>Medidas avulsas (mm)' + (ms.length ? ' · ' + ms.length : '') + '</summary>' + (pd ? dsTrHtml() : '') + '<div class="box">' + ms.map(function (m) {
-    var x = a.med[m], p = b + '/med/' + m, tem3 = [x.fb, x.fm, x.fc].some(function (v) { return v != null && v !== ''; }), ab = tem3 || DS.ab3 === m, nm = S.adm || (pd && (x.ini == null || x.ini === ''));
+    var x = a.med[m], p = b + '/med/' + m, tem3 = [x.fb, x.fm, x.fc].some(function (v) { return v != null && v !== ''; }), ab = tem3 || DS.ab3 === m, nm = temP('dosadm') || (pd && (x.ini == null || x.ini === ''));
     return '<div class="ds-it">' + (nm ? '<input data-p="' + p + '/nome" placeholder="O que é (ex.: parede da pia)" maxlength="200" value="' + esc(x.nome || '') + '">' : '<b>' + esc(x.nome || 'Medida') + '</b>') +
-      '<div class="g2">' + '<div>' + (S.adm ? dsCampo(p, ['ini', 'Inicial', 'n'], x.ini, true) : '<label>Inicial</label><div style="padding:11px 0"><b>' + (x.ini != null && x.ini !== '' ? mm(x.ini) : '—') + '</b></div>') + '</div><div>' + (pd ? dsCampo(p, ['fina', 'Fina', 'n'], x.fina, true) : '<label>Fina</label><div style="padding:11px 0"><b>' + (dsFina(x) != null ? mm(dsFina(x)) : '—') + '</b></div>') + '</div></div>' +
+      '<div class="g2">' + '<div>' + (temP('dosadm') ? dsCampo(p, ['ini', 'Inicial', 'n'], x.ini, true) : '<label>Inicial</label><div style="padding:11px 0"><b>' + (x.ini != null && x.ini !== '' ? mm(x.ini) : '—') + '</b></div>') + '</div><div>' + (pd ? dsCampo(p, ['fina', 'Fina', 'n'], x.fina, true) : '<label>Fina</label><div style="padding:11px 0"><b>' + (dsFina(x) != null ? mm(dsFina(x)) : '—') + '</b></div>') + '</div></div>' +
       (ab ? '<div class="g3">' + [['fb', 'Embaixo', 'n'], ['fm', 'Meio', 'n'], ['fc', 'Em cima', 'n']].map(function (f) { return '<div>' + dsCampo(p, f, x[f[0]], pd) + '</div>'; }).join('') + '</div>' : '') +
       '<div class="ds-av" data-av="' + esc(m) + '">' + (dsAviso(x) ? '⚠ ' + dsAviso(x) : '') + '</div>' + (x.por && x.em ? '<div class="info">Fina: ' + esc(x.por) + ' · ' + esc(x.em) + '</div>' : '') +
       (pd && !ab ? '<button class="ds-l" data-m3="' + esc(m) + '">+ embaixo, meio e em cima</button>' : '') + (nm ? '<button class="ds-l x" data-mx="' + esc(m) + '">Apagar</button>' : '') + '</div>';
@@ -294,8 +294,8 @@ function dsAmb() {
     return '<div class="ds-it"><div class="g2">' + c(0) + c(1) + '</div><div class="g3">' + c(2) + c(3) + c(4) + '</div>' + c(5) + (pd ? '<button class="ds-l x" data-ex="' + esc(e) + '">Apagar</button>' : '') + '</div>';
   }).join('') + (pd ? '<button class="ds-l" id="ds-ee">+ Eletrodoméstico</button>' : '') + '</div>';
   h += '<div class="cli-g">Anotações</div>' + dsNotas(k);
-  if (S.adm || dsFotosDe(k, 'ini').length) h += '<div class="cli-g">Fotos iniciais</div><div class="box">' + dsFotosHtml(k, 'ini', S.adm) + '</div>';
-  h += '<div class="cli-g">Fotos técnicas</div><div class="box">' + dsFotosHtml(k, 'tec', pd) + '</div>' + (S.adm ? '<button class="bt x" id="ds-ax">Apagar ambiente</button>' : '');
+  if (temP('dosadm') || dsFotosDe(k, 'ini').length) h += '<div class="cli-g">Fotos iniciais</div><div class="box">' + dsFotosHtml(k, 'ini', temP('dosadm')) + '</div>';
+  h += '<div class="cli-g">Fotos técnicas</div><div class="box">' + dsFotosHtml(k, 'tec', pd) + '</div>' + (temP('dosadm') ? '<button class="bt x" id="ds-ax">Apagar ambiente</button>' : '');
   $('#app').innerHTML = h; dsStatus(); dsMinis(); dsLigar();
 }
 function dsCada(s, f) { [].forEach.call(document.querySelectorAll('#app ' + s), f); }
@@ -318,7 +318,7 @@ function dsLigar() {
   dsCada('[data-mx]', function (e) { e.onclick = function () { if (confirm('Apagar esta medida?')) { dsSet(b.concat(['med', e.dataset.mx, 'apagado']), true); dsAmb(); } }; });
   dsCada('[data-ex]', function (e) { e.onclick = function () { if (confirm('Apagar este aparelho?')) { dsSet(b.concat(['ele', e.dataset.ex, 'apagado']), true); dsAmb(); } }; });
   var L = function (s, f) { var e = $(s); if (e) e.onclick = f; };
-  L('#ds-am', function () { var n = prompt('Nome do ambiente (ex.: Cozinha)'); n = n && n.trim().slice(0, 100); if (!n) return; var k = dsId('a'); dsSet(['amb', k, 'nome'], n); if (S.adm) dsSet(['amb', k, 'ord'], Date.now()); DS.amb = k; dsAmb(); });
+  L('#ds-am', function () { var n = prompt('Nome do ambiente (ex.: Cozinha)'); n = n && n.trim().slice(0, 100); if (!n) return; var k = dsId('a'); dsSet(['amb', k, 'nome'], n); if (temP('dosadm')) dsSet(['amb', k, 'ord'], Date.now()); DS.amb = k; dsAmb(); });
   L('#ds-mm', function () { var k = dsId('m'); dsSet(b.concat(['med', k, 'nome']), 'Medida ' + (dsVivos(d.amb[DS.amb].med).length + 1)); dsAmb(); });
   L('#ds-ee', function () { dsSet(b.concat(['ele', dsId('e'), 'nome']), 'Aparelho'); dsAmb(); });
   L('#ds-ax', function () { if (confirm('Apagar o ambiente ' + d.amb[DS.amb].nome + '?')) { dsSet(b.concat(['apagado']), true); dsTela(); } });

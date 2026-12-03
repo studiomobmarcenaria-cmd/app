@@ -207,24 +207,37 @@ function entrar() {
   var temId0 = ID0 && ID0.indexOf('__') !== 0;
   if (!temId0 && !S.ini) { // 02/12: abre na hora com o que ficou guardado no aparelho
     S.ini = 1;
-    try { S.adm = localStorage.getItem('sm_adm') === '1'; } catch (e) {}
+    try { S.adm = localStorage.getItem('sm_adm') === '1'; S.p = JSON.parse(localStorage.getItem('sm_perm') || 'null'); } catch (e) {} if (!S.p) S.p = permsDe({ admin: S.adm });
     var gl = S.modo === 'clientes' ? guardado('sm_clis') : guardado('sm_lista');
     if (gl && S.modo === 'clientes') { S.tela = 'clis'; cab('Clientes', false, false); clisDesenhar(gl); }
     else if (gl) { S.lista = gl; lista(); }
   }
   chama('entrar', {}, function (r) {
-    if (r.nome) S.nome = r.nome; S.adm = !!r.admin; S.tec = !!r.tec;
+    if (r.nome) S.nome = r.nome; S.adm = !!r.admin; S.tec = !!r.tec; S.cargo = r.cargo || ''; if (r.estado === 'aprovado') permsNovas(permsDe(r));
     try { localStorage.setItem('sm_adm', S.adm ? '1' : '0'); } catch (e) {}
-    if (r.estado === 'aprovado') { setTimeout(adiantar, 300); if (S.adm) setTimeout(function () { cenLer(); }, 1500); setTimeout(function () { puConf(); var ir = new URLSearchParams(location.search).get('ir'); if (ir && !S.irok) { S.irok = 1; try { history.replaceState(null, '', location.pathname); } catch (e) {} puIr(ir); } }, 800); } // 02/12: já busca clientes e detalhes em segundo plano
+    if (r.estado === 'aprovado') { if (!temP('obras') && S.modo === 'clientes') { modo('estoque'); S.tela = 'lista'; } if (temP('obras')) setTimeout(adiantar, 300); if (temCen()) setTimeout(function () { cenLer(); }, 1500); setTimeout(function () { puConf(); var ir = new URLSearchParams(location.search).get('ir'); if (ir && !S.irok) { S.irok = 1; try { history.replaceState(null, '', location.pathname); } catch (e) {} puIr(ir); } }, 800); } // 02/12: já busca clientes e detalhes em segundo plano
     var temId = temId0;
     if (r.estado === 'aprovado' && !temId && S.modo === 'clientes') { if (['lista', 'clis', 'espera'].indexOf(S.tela) >= 0) clientes(); } // 02/12: abre onde parou (menu do SM)
     else if (r.estado === 'aprovado') { if (temId) modo('estoque'); carregar(function () { if (temId) ver(ID0); else if (['lista', 'espera'].indexOf(S.tela) >= 0) lista(); }); }
     else aguardar(r.estado);
   });
 }
+// 03/12 CARGOS: liberações do servidor (S.p); servidor antigo = administrador/técnico/funcionário
+function temP(k) { return !!(S.p && S.p[k]); }
+function temCen() { return temP('pessoas') || temP('pedidos') || temP('central'); }
+function permsDe(r) {
+  if (r.perms) return r.perms;
+  var p = {}; (r.admin ? 'pessoas pedidos estoque pedir central etapas obras dos dostec dosadm valores painel' : r.tec ? 'pedir obras dos dostec' : 'pedir obras dos').split(' ').forEach(function (k) { p[k] = 1; }); return p;
+}
+function permsNovas(p) { // perdeu liberação: o que estava guardado no aparelho sai (a fila de envio fica)
+  var a = null; try { a = JSON.parse(localStorage.getItem('sm_perm') || 'null'); } catch (e) {}
+  if (a && Object.keys(a).some(function (k) { return a[k] && !p[k]; })) { try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(clis|cli_.*|doss|dos_.*)$|^sm3d:/.test(k)) localStorage.removeItem(k); }); } catch (e) {} if (window.CEN) { CEN.d = null; CEN.etq = null; } }
+  S.p = p; try { localStorage.setItem('sm_perm', JSON.stringify(p)); } catch (e) {}
+  $('#nav-cen').style.display = temCen() ? '' : 'none'; $('#nav [data-ir="clientes"]').style.display = temP('obras') ? '' : 'none';
+}
 function esquecer() { // apaga sessão e dados guardados no aparelho
-  S.tok = ''; S.nome = ''; S.adm = false; S.lista = []; S.ini = 0; S.adiantou = 0; if (window.CEN) { CEN.d = null; CEN.sel = {}; cenBadge(); }
-  try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(ses|tok|nome|adm|lista|clis|cli_.*|doss|dos_.*)$|^sm3d:/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+  S.tok = ''; S.nome = ''; S.adm = false; S.p = {}; S.lista = []; S.ini = 0; S.adiantou = 0; if (window.CEN) { CEN.d = null; CEN.sel = {}; cenBadge(); }
+  try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(ses|tok|nome|adm|perm|lista|clis|cli_.*|doss|dos_.*)$|^sm3d:/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
 }
 function login() {
   clearTimeout(S.poll); if (window.PU && puGuardado()) puDesligar(); esquecer(); S.tela = 'espera';
@@ -316,12 +329,12 @@ function cab(t, voltar, novo) {
   $('#titulo').textContent = t; $('#voltar').style.display = voltar ? '' : 'none'; $('#novo').style.display = novo ? '' : 'none';
   document.body.classList.toggle('sn', S.tela === 'espera' || S.tela === 'ed');
   var ir = { clis: 'clientes', cli: 'clientes', agenda: 'clientes', dos: 'clientes', dosd: 'clientes', dosp: 'clientes', dosa: 'clientes', dosh: 'clientes', dosn: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais', central: 'central', etqv: 'central' }[S.tela] || 'estoque';
-  $('#nav-cen').style.display = S.adm ? '' : 'none'; document.body.classList.toggle('larga', S.tela === 'central');
+  $('#nav-cen').style.display = temCen() ? '' : 'none'; $('#nav [data-ir="clientes"]').style.display = temP('obras') ? '' : 'none'; document.body.classList.toggle('larga', S.tela === 'central');
   [].forEach.call(document.querySelectorAll('#nav button'), function (b) { b.classList.toggle('on', b.dataset.ir === ir); });
   faixa(); if (cab.k !== S.tela + t) { cab.k = S.tela + t; window.scrollTo(0, 0); }
 }
 function lista() {
-  S.tela = 'lista'; cab('Estoque', false, true);
+  S.tela = 'lista'; cab('Estoque', false, temP('pedir'));
   $('#app').innerHTML = '<div style="display:flex;gap:8px"><div class="barra" style="flex:1"><span class="lupa">⌕</span><input id="busca" placeholder="Buscar nº, medida, material…" value="' + esc(S.busca) + '"></div><button class="qrb" id="qr-bt" title="Ler o QR da etiqueta">' + ic('qr') + '</button></div><div id="cards"></div>';
   $('#busca').oninput = function (e) { S.busca = e.target.value; cards(); };
   $('#qr-bt').onclick = qrLer;
@@ -460,12 +473,13 @@ function ver(id) {
     '<div class="info" style="margin-top:2px">' + esc(matEsp(s)) + '</div>' +
     '<div class="fig2">' + desenho(s, 600, 330, true) + '</div>' + (pontos(s) ? '<div class="info">Irregular: verde = área útil.</div>' : '') + dl([['Local', s.local], ['Obs.', s.obs]]) +
     '<details><summary>Detalhes</summary>' + dl([['Código', s.id], ['Projeto', s.projeto], ['Cliente', s.cliente], ['Origem', s.origem], ['Criada', s.criada], ['Atualizada', s.atualizada]]) + '<div id="v-hist"></div></details></div>';
-  if (disp) h += '<div class="acoes" style="grid-template-columns:1fr 1fr auto"><button class="bt" id="a-aj">Cortei / ajustar</button><button class="bt o" id="a-usar">Usei inteira</button><button class="bt c" id="a-mais" aria-label="Mais ações" style="width:52px">⋯</button></div>' +
-    '<div class="acoes" id="v-mais" style="display:none;margin-top:10px"><button class="bt c" id="a-info">Local / obs.</button><button class="bt x" id="a-desc">Descartar</button>' + (S.adm ? '<button class="bt c" id="a-gir">Inverter veio</button>' : '') + '</div>' +
-    (S.adm ? '' : '<div class="info" style="text-align:center">As alterações vão para aprovação do administrador.</div>');
+  if (!temP('pedir')) h += disp ? '' : '<div class="info">Esta sobra não está no estoque (' + esc(s.status) + ').</div>';
+  else if (disp) h += '<div class="acoes" style="grid-template-columns:1fr 1fr auto"><button class="bt" id="a-aj">Cortei / ajustar</button><button class="bt o" id="a-usar">Usei inteira</button><button class="bt c" id="a-mais" aria-label="Mais ações" style="width:52px">⋯</button></div>' +
+    '<div class="acoes" id="v-mais" style="display:none;margin-top:10px"><button class="bt c" id="a-info">Local / obs.</button><button class="bt x" id="a-desc">Descartar</button>' + (temP('estoque') ? '<button class="bt c" id="a-gir">Inverter veio</button>' : '') + '</div>' +
+    (temP('estoque') ? '' : '<div class="info" style="text-align:center">As alterações vão para aprovação.</div>');
   else if (s.status === 'usada' || s.status === 'descartada') h += '<button class="bt o" id="a-volt">Voltar para o estoque</button>';
   else h += '<div class="info">Esta sobra não está no estoque (' + esc(s.status) + ').</div>';
-  if (S.adm) h += '<div class="acoes" style="margin-top:10px"><button class="bt c" id="a-etq">Etiqueta</button><button class="bt x" id="a-apg">Apagar de vez</button></div>';
+  if (temP('central')) h += '<div class="acoes" style="margin-top:10px"><button class="bt c" id="a-etq">Etiqueta</button><button class="bt x" id="a-apg">Apagar de vez</button></div>';
   $('#app').innerHTML = h;
   if ($('#a-etq')) $('#a-etq').onclick = function () { etqVer([s], function () { ver(s.id); }); };
   if ($('#a-gir')) $('#a-gir').onclick = function () { chama('acao', { acao: 'girar', id: s.id }, function (r) { at(r); }); };
@@ -1051,7 +1065,7 @@ function calLigar(el, f, toca) {
 }
 function outrasObras(pid) { return (guardado('sm_clis') || []).filter(function (c) { return c.pid !== pid; }); }
 function calObra(c) {
-  var el = $('#cal-ob'); if (!el) return; var pode = S.adm && c.adm;
+  var el = $('#cal-ob'); if (!el) return; var pode = temP('etapas') && c.adm;
   if (CAL.pid !== c.pid) calAbre(c.pid);
   el.innerHTML = calEtapasHtml(c, outrasObras(c.pid), pode);
   calLigar(el, function () { calObra(c); }, pode ? function (d) { if (d > calHoje()) { aviso('Dia que ainda não chegou.', true); return; } calToca(c, d); } : null);
@@ -1085,7 +1099,7 @@ function agendaDesenhar() {
 }
 function mais() {
   S.tela = 'mais'; cab('Mais', false, false);
-  $('#app').innerHTML = '<div class="box" style="display:flex;align-items:center;gap:14px">' + ic('conta') + '<div><b>' + esc(S.nome) + '</b><div class="info" style="margin:0">' + (S.adm ? 'Administrador' : S.tec ? 'Técnico' : 'Funcionário') + '</div></div></div>' +
+  $('#app').innerHTML = '<div class="box" style="display:flex;align-items:center;gap:14px">' + ic('conta') + '<div><b>' + esc(S.nome) + '</b><div class="info" style="margin:0">' + esc(S.cargo || (S.adm ? 'Administrador' : S.tec ? 'Técnico' : 'Funcionário')) + '</div></div></div>' +
     '<div class="box" style="padding:2px 14px"><button class="mit" id="m-hist">' + ic('hist') + 'Histórico do estoque</button>' + puHtml() + (INSTALADO ? '' : '<button class="mit" id="m-inst">' + ic('inst') + 'Instalar no celular</button>') + '<button class="mit" id="m-sair">' + ic('sair') + 'Sair da conta</button></div>';
   puLigarBts(); $('#m-hist').onclick = historico; $('#m-sair').onclick = sairConta;
   if ($('#m-inst')) $('#m-inst').onclick = instalar;
@@ -1118,8 +1132,8 @@ function instalar() {
 function guardado(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 function clisDesenhar(l) {
   {
-    if (!l.length) { setTimeout(function () { if ($('#cl-dos')) $('#cl-dos').onclick = dossies; }, 0); $('#app').innerHTML = '<button class="bt o" id="cl-dos">Dossiês dos clientes</button><div class="vazio">Nenhum projeto com OS ainda.<br>No SketchUp: escolha a OS na Central e salve o arquivo.</div>'; return; }
-    var h = '<div class="barra"><span class="lupa">⌕</span><input id="cb" placeholder="Buscar cliente, OS, projeto…" value="' + esc(S.cbusca || '') + '"></div><div class="g2" style="margin-top:10px"><button class="bt o" id="cl-dos">Dossiês</button><button class="bt o" id="cl-cal">Calendário</button></div><div id="cls"></div>';
+    if (!l.length) { setTimeout(function () { if ($('#cl-dos')) $('#cl-dos').onclick = dossies; }, 0); $('#app').innerHTML = (temP('dos') ? '<button class="bt o" id="cl-dos">Dossiês dos clientes</button>' : '') + '<div class="vazio">Nenhum projeto com OS ainda.<br>No SketchUp: escolha a OS na Central e salve o arquivo.</div>'; return; }
+    var h = '<div class="barra"><span class="lupa">⌕</span><input id="cb" placeholder="Buscar cliente, OS, projeto…" value="' + esc(S.cbusca || '') + '"></div><div class="g2" style="margin-top:10px">' + (temP('dos') ? '<button class="bt o" id="cl-dos">Dossiês</button>' : '') + '<button class="bt o" id="cl-cal">Calendário</button></div><div id="cls"></div>';
     setTimeout(function () { if ($('#cl-cal')) $('#cl-cal').onclick = agenda; if ($('#cl-dos')) $('#cl-dos').onclick = dossies; }, 0);
     $('#app').innerHTML = h;
     var desenha = function () {
@@ -1148,7 +1162,7 @@ function etapasHtml(c) {
   return '<div class="box" style="padding:0">' + c.etapas.map(function (e) {
     var st = e.rodando ? 'Desde ' + esc(e.desde) : e.periodos ? 'Em pausa ' + esc(e.desde) : e.dias ? 'Dias marcados no calendário' : 'Não iniciado';
     return '<div class="etl' + (e.rodando ? ' on' : '') + '"><div><b>' + esc(e.nome) + '</b><small>' + st + '</small></div><div class="dd">' + (e.dias || e.periodos ? dias(e.dias) : '') + '</div>' +
-      (S.adm && c.adm ? '<button data-k="' + e.k + '">' + (e.rodando ? '⏸ Pausar' : e.periodos ? '▶ Retomar' : '▶ Iniciar') + '</button>' : '') + '</div>';
+      (temP('etapas') && c.adm ? '<button data-k="' + e.k + '">' + (e.rodando ? '⏸ Pausar' : e.periodos ? '▶ Retomar' : '▶ Iniciar') + '</button>' : '') + '</div>';
   }).join('') + '</div>';
 }
 var TIPOS = [['chapa', 'Chapas'], ['fita', 'Fitas de borda'], ['ferragem', 'Ferragens'], ['outro', 'Outros itens']];
@@ -1195,7 +1209,7 @@ function planoHtml(p) {
 function cliDesenhar(c) {
   S.cli = c;
   cab((c.os.cliente || c.projeto), true, false);
-  var abas = [['etapas', 'Etapas'], ['cortes', 'Cortes'], ['mat', 'Materiais'], ['3d', '3D'], ['dos', 'Dossiê']], a = S.aba || 'etapas', h = '', pm = null;
+  var abas = [['etapas', 'Etapas'], ['cortes', 'Cortes'], ['mat', 'Materiais'], ['3d', '3D']].concat(temP('dos') ? [['dos', 'Dossiê']] : []), a = S.aba || 'etapas', h = '', pm = null;
   if (a === 'etapas') h = '<div id="etc">' + etapasHtml(c) + '</div><div class="box" id="cal-ob"></div><div class="info">Atualizado ' + esc(c.atualizado) + '</div>';
   else if (a === 'cortes') {
     var gs = {};

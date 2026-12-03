@@ -4,13 +4,13 @@ window.CEN = CEN;
 function cenPend() { return CEN.d ? { s: CEN.d.sols.filter(function (s) { return s.estado === 'pendente'; }), u: CEN.d.usuarios.filter(function (u) { return u.estado === 'pendente'; }) } : { s: [], u: [] }; }
 function cenBadge() { var p = cenPend(), n = p.s.length + p.u.length, b = $('#nav-n'); b.textContent = n; b.style.display = n ? '' : 'none'; }
 function cenLer() { // atualiza quieto (contador da barra)
-  if (!S.adm || !S.tok) return;
+  if (!temCen() || !S.tok) return;
   var t = S.tok;
-  ler('central', {}, function (r) { if (t !== S.tok) return; CEN.d = r; cenBadge(); if (S.tela === 'central' && (CEN.aba === 'ped' || CEN.aba === 'pes')) cenDes(); });
+  ler('central', {}, function (r) { if (t !== S.tok) return; CEN.d = r; cenBadge(); if (S.tela === 'central' && (CEN.aba === 'ped' || CEN.aba === 'pes') && !(document.activeElement && document.activeElement.tagName === 'SELECT')) cenDes(); });
 }
-setInterval(function () { if (!document.hidden && S.adm && S.tela !== 'espera') cenLer(); }, 120000);
+setInterval(function () { if (!document.hidden && temCen() && S.tela !== 'espera') cenLer(); }, 120000);
 function central() {
-  if (!S.adm) return;
+  if (!temCen()) return;
   S.tela = 'central'; cab('Central', false, false);
   if (CEN.d) { cenDes(); cenLer(); return; }
   $('#app').innerHTML = '<div class="vazio">Carregando…</div>';
@@ -19,13 +19,14 @@ function central() {
 function cenRec() { chama('central', {}, function (r) { CEN.d = r; cenBadge(); if (S.tela === 'central') cenDes(); }); }
 function cenEstoque(ok) { chama('listar', {}, function (r) { S.lista = r.sobras || []; try { localStorage.setItem('sm_lista', JSON.stringify(S.lista)); } catch (e) {} if (S.tela === 'central' && ok) ok(); }); }
 function cenDes() {
-  var p = cenPend(), ab = [['ped', 'Pedidos', p.s.length], ['pes', 'Pessoas', p.u.length], ['est', 'Estoque', 0], ['etq', 'Etiquetas', 0], ['cfg', 'Config.', 0]];
+  var p = cenPend(), ab = [['ped', 'Pedidos', p.s.length], ['pes', 'Pessoas', p.u.length], ['est', 'Estoque', 0], ['etq', 'Etiquetas', 0], ['cfg', 'Config.', 0], ['car', 'Cargos', 0]].filter(function (a) { return a[0] === 'car' ? CEN.d.cargos && CEN.d.cargos.muda : temP({ ped: 'pedidos', pes: 'pessoas' }[a[0]] || 'central'); });
+  if (!ab.length) return; if (!ab.some(function (a) { return a[0] === CEN.aba; })) CEN.aba = ab[0][0];
   var h = '<div class="abas" style="overflow-x:auto">' + ab.map(function (a) { return '<button data-ca="' + a[0] + '" class="' + (CEN.aba === a[0] ? 'on' : '') + '">' + a[1] + (a[2] ? '<em>' + a[2] + '</em>' : '') + '</button>'; }).join('') + '</div><div id="cen"></div>';
   if (!puLigado()) h = '<div class="box" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span style="flex:1">Receba os pedidos como notificação.</span><button class="bt" id="ce-pu" style="width:auto;padding:9px 14px">Ativar</button></div>' + h;
   $('#app').innerHTML = h;
   if ($('#ce-pu')) $('#ce-pu').onclick = function () { puLigar(function () { if (S.tela === 'central') cenDes(); }); };
   [].forEach.call(document.querySelectorAll('[data-ca]'), function (b) { b.onclick = function () { CEN.aba = b.dataset.ca; cenDes(); }; });
-  ({ ped: cenPed, pes: cenPes, est: cenEst, etq: cenEtq, cfg: cenCfg })[CEN.aba]($('#cen'));
+  ({ ped: cenPed, pes: cenPes, est: cenEst, etq: cenEtq, cfg: cenCfg, car: cenCar })[CEN.aba]($('#cen'));
 }
 // ---- pedidos
 function cenPed(el) {
@@ -44,20 +45,43 @@ function cenPed(el) {
 // ---- pessoas
 function cenPes(el) {
   var pe = cenPend().u, ou = CEN.d.usuarios.filter(function (u) { return u.estado !== 'pendente'; });
+  var C = CEN.d.cargos; // servidor novo: cargos; antigo: administrador/técnico
+  var sel = function (u) { var at = C.dar.indexOf(u.cargo) >= 0; return '<label>Cargo</label><select data-cg>' + (at || u.estado === 'pendente' ? '' : '<option value="">' + esc(u.cargoNome) + '</option>') + C.lista.filter(function (c) { return C.dar.indexOf(c[0]) >= 0; }).map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === (u.estado === 'pendente' ? 'ajudante' : u.cargo) ? ' selected' : '') + '>' + esc(c[1]) + '</option>'; }).join('') + '</select>'; };
   var bt = function (k, t, c) { return '<button class="bt ' + c + '" data-k="' + k + '">' + t + '</button>'; };
   var card = function (u) {
-    var f = u.admin ? 'Administrador' : u.papel === 'tecnico' ? 'Técnico' : 'Funcionário', a = '';
-    if (u.estado === 'pendente') a = bt('aprovado', 'Aprovar', '') + bt('tecnico', 'Aprovar como técnico', 'o') + bt('bloqueado', 'Negar', 'x');
+    var f = u.cargoNome || (u.admin ? 'Administrador' : u.papel === 'tecnico' ? 'Técnico' : 'Funcionário'), a = '';
+    if (C) {
+      if (u.fixo) a = '';
+      else if (u.estado === 'pendente') a = bt('cargo', 'Aprovar', '') + bt('bloqueado', 'Negar', 'x');
+      else if (u.estado === 'aprovado') a = bt('bloqueado', 'Bloquear', 'x') + bt('remover', 'Remover', 'x');
+      else a = bt('aprovado', 'Liberar', '') + bt('remover', 'Remover', 'x');
+    } else if (u.estado === 'pendente') a = bt('aprovado', 'Aprovar', '') + bt('tecnico', 'Aprovar como técnico', 'o') + bt('bloqueado', 'Negar', 'x');
     else if (u.fixo) a = '';
     else if (u.estado === 'aprovado') a = (u.admin ? bt('sem_admin', 'Tirar administrador', 'c') : bt('admin', 'Tornar administrador', 'c') + (u.papel === 'tecnico' ? bt('sem_tecnico', 'Tirar técnico', 'c') : bt('tecnico', 'Tornar técnico', 'c'))) + bt('bloqueado', 'Bloquear', 'x') + bt('remover', 'Remover', 'x');
     else a = bt('aprovado', 'Liberar', '') + bt('remover', 'Remover', 'x');
-    return '<div class="box cp" data-u="' + esc(u.tok) + '"><b class="q">' + esc(u.nome) + '</b><div class="info" style="margin:0">' + esc(u.email) + '</div><div class="info">' + (u.estado === 'aprovado' ? f : u.estado === 'bloqueado' ? 'Bloqueado' : 'Pediu em ' + esc(u.pedido)) + '</div>' + (a ? '<div class="acoes">' + a + '</div>' : '') + '</div>';
+    return '<div class="box cp" data-u="' + esc(u.tok) + '"><b class="q">' + esc(u.nome) + '</b><div class="info" style="margin:0">' + esc(u.email) + '</div><div class="info">' + (u.estado === 'aprovado' ? f : u.estado === 'bloqueado' ? 'Bloqueado' : 'Pediu em ' + esc(u.pedido)) + '</div>' + (C && a && u.estado !== 'bloqueado' ? sel(u) : '') + (a ? '<div class="acoes">' + a + '</div>' : '') + '</div>';
   };
   el.innerHTML = '<div class="cli-g">Pedidos de acesso</div>' + (pe.map(card).join('') || '<div class="info">Nenhum.</div>') + '<div class="cli-g">Pessoas</div>' + (ou.map(card).join('') || '<div class="info">Nenhuma.</div>');
   var P = { admin: 'Tornar administrador? A pessoa altera tudo direto, sem aprovação.', bloqueado: 'Bloquear o acesso desta pessoa?', remover: 'Remover? A pessoa terá que pedir acesso de novo.' };
   [].forEach.call(el.querySelectorAll('[data-k]'), function (b) { b.onclick = function () {
     var k = b.dataset.k, c = b.closest('[data-u]'); if (P[k] && !confirm(c.querySelector('.q').textContent + '\n\n' + P[k])) return;
-    chama('centralAcesso', { alvo: c.dataset.u, estado: k }, cenRec);
+    if (k === 'cargo' && c.querySelector('[data-cg]').value === 'socio' && !confirm('Aprovar como sócio proprietário? A pessoa passa a ter tudo.')) return;
+    chama('centralAcesso', { alvo: c.dataset.u, estado: k, cargo: k === 'cargo' ? c.querySelector('[data-cg]').value : '' }, cenRec);
+  }; });
+  [].forEach.call(el.querySelectorAll('[data-cg]'), function (s) { s.onchange = function () { // já aprovado: troca na hora
+    var c = s.closest('[data-u]'); if (!s.value || c.querySelector('[data-k="cargo"]')) return;
+    if (s.value === 'socio' && !confirm(c.querySelector('.q').textContent + '\n\nTornar sócio proprietário? A pessoa passa a ter tudo, inclusive valores e cargos.')) { cenDes(); return; }
+    chama('centralAcesso', { alvo: c.dataset.u, estado: 'cargo', cargo: s.value }, function () { aviso('Cargo salvo'); cenRec(); });
+  }; });
+}
+// ---- cargos e liberações (só sócio)
+function cenCar(el) {
+  var C = CEN.d.cargos;
+  el.innerHTML = '<div class="info">Sócio proprietário tem tudo. Marque o que cada cargo pode.</div>' + C.lista.slice(1).map(function (c) {
+    return '<details class="box" data-c="' + c[0] + '"' + (CEN.car === c[0] ? ' open' : '') + '><summary>' + esc(c[1]) + ' · ' + C.tem[c[0]].length + ' de ' + C.perms.length + '</summary>' + C.perms.map(function (p) { return '<label class="li" style="margin:0;text-align:left"><span><input type="checkbox" style="width:auto" data-p="' + p[0] + '"' + (C.tem[c[0]].indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + esc(p[1]) + '</span></label>'; }).join('') + '<button class="bt" data-sv style="margin-top:8px">Salvar</button></details>'; }).join('');
+  [].forEach.call(el.querySelectorAll('[data-sv]'), function (b) { b.onclick = function () {
+    var d = b.closest('[data-c]'), k = d.dataset.c, l = [].filter.call(d.querySelectorAll('[data-p]'), function (x) { return x.checked; }).map(function (x) { return x.dataset.p; });
+    chama('centralCargos', { cargo: k, lib: l }, function (r) { CEN.car = k; CEN.d.cargos.tem[k] = r.lib; cenDes(); aviso('Salvo'); });
   }; });
 }
 // ---- estoque (resumo)
@@ -123,7 +147,7 @@ function cenCfg(el) {
 }
 // ---- OS do dossiê
 document.addEventListener('click', function (e) {
-  if (!e.target.closest || !e.target.closest('[data-dsos]') || !S.adm) return;
+  if (!e.target.closest || !e.target.closest('[data-dsos]') || !temP('dosadm')) return;
   var d = DS.doc, id = d.id;
   chama('clientes', {}, function (r) {
     var l = (r.clientes || []).filter(function (c) { return c.os && c.os.numero; }), o = document.createElement('div');
