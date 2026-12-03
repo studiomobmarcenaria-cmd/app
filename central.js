@@ -21,7 +21,9 @@ function cenEstoque(ok) { chama('listar', {}, function (r) { S.lista = r.sobras 
 function cenDes() {
   var p = cenPend(), ab = [['ped', 'Pedidos', p.s.length], ['pes', 'Pessoas', p.u.length], ['est', 'Estoque', 0], ['etq', 'Etiquetas', 0], ['cfg', 'Config.', 0]];
   var h = '<div class="abas" style="overflow-x:auto">' + ab.map(function (a) { return '<button data-ca="' + a[0] + '" class="' + (CEN.aba === a[0] ? 'on' : '') + '">' + a[1] + (a[2] ? '<em>' + a[2] + '</em>' : '') + '</button>'; }).join('') + '</div><div id="cen"></div>';
+  if (!puLigado()) h = '<div class="box" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span style="flex:1">Receba os pedidos como notificação.</span><button class="bt" id="ce-pu" style="width:auto;padding:9px 14px">Ativar</button></div>' + h;
   $('#app').innerHTML = h;
+  if ($('#ce-pu')) $('#ce-pu').onclick = function () { puLigar(function () { if (S.tela === 'central') cenDes(); }); };
   [].forEach.call(document.querySelectorAll('[data-ca]'), function (b) { b.onclick = function () { CEN.aba = b.dataset.ca; cenDes(); }; });
   ({ ped: cenPed, pes: cenPes, est: cenEst, etq: cenEtq, cfg: cenCfg })[CEN.aba]($('#cen'));
 }

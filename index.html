@@ -170,7 +170,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
 window.addEventListener('appinstalled', function () { PROMPT = null; INSTALADO = true; faixa(); });
 var IC = {
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6v-2', hist: 'M12 7v5l3 2M4 12a8 8 0 108-8 8 8 0 00-7 4M5 4v4h4', inst: 'M12 4v11M8 11l4 4 4-4M5 20h14',
-  sair: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9', doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5', sv: 'M9 6l6 6-6 6', cubo: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', conta: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' };
+  sair: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9', doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5', sv: 'M9 6l6 6-6 6', sino: 'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4', cubo: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', conta: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' };
 function ic(n, c) { return '<svg class="ic ' + (c || '') + '" viewBox="0 0 24 24"><path d="' + IC[n] + '"/></svg>'; }
 var CLIENT_ID = '1070084654965-sp8sst0aidu4ah0ejihgqjk0oe50mtal.apps.googleusercontent.com';
 var S = { tok: (function () { try { return localStorage.getItem('sm_ses') || ''; } catch (e) { return ''; } })(), adm: false, nome: (function () { try { return localStorage.getItem('sm_nome') || ''; } catch (e) { return ''; } })(), lista: [], mat: '', busca: '', todas: false, ab: {}, tela: 'lista', atual: null };
@@ -211,7 +211,7 @@ function entrar() {
   chama('entrar', {}, function (r) {
     if (r.nome) S.nome = r.nome; S.adm = !!r.admin; S.tec = !!r.tec;
     try { localStorage.setItem('sm_adm', S.adm ? '1' : '0'); } catch (e) {}
-    if (r.estado === 'aprovado') { setTimeout(adiantar, 300); if (S.adm) setTimeout(function () { cenLer(); }, 1500); } // 02/12: já busca clientes e detalhes em segundo plano
+    if (r.estado === 'aprovado') { setTimeout(adiantar, 300); if (S.adm) setTimeout(function () { cenLer(); }, 1500); setTimeout(function () { puConf(); var ir = new URLSearchParams(location.search).get('ir'); if (ir && !S.irok) { S.irok = 1; try { history.replaceState(null, '', location.pathname); } catch (e) {} puIr(ir); } }, 800); } // 02/12: já busca clientes e detalhes em segundo plano
     var temId = temId0;
     if (r.estado === 'aprovado' && !temId && S.modo === 'clientes') { if (['lista', 'clis', 'espera'].indexOf(S.tela) >= 0) clientes(); } // 02/12: abre onde parou (menu do SM)
     else if (r.estado === 'aprovado') { if (temId) modo('estoque'); carregar(function () { if (temId) ver(ID0); else if (['lista', 'espera'].indexOf(S.tela) >= 0) lista(); }); }
@@ -223,7 +223,7 @@ function esquecer() { // apaga sessão e dados guardados no aparelho
   try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(ses|tok|nome|adm|lista|clis|cli_.*|doss|dos_.*)$|^sm3d:/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
 }
 function login() {
-  clearTimeout(S.poll); esquecer(); S.tela = 'espera';
+  clearTimeout(S.poll); if (window.PU && puGuardado()) puDesligar(); esquecer(); S.tela = 'espera';
   cab('Studio Mob', false, false);
   $('#app').innerHTML = '<div class="box" style="text-align:center;padding:30px 16px"><div style="font-size:40px">🔐</div><div class="big" style="font-size:19px;margin:6px 0">Entre com sua conta Google</div><div class="info" style="font-size:14px;margin-bottom:18px">Na 1ª vez, o administrador aprova seu acesso.</div><div id="gbt" style="display:flex;justify-content:center;min-height:44px">Carregando…</div></div>';
   var pronto = function () {
@@ -259,7 +259,8 @@ function aguardar(estado) {
   var neg = estado === 'bloqueado';
   $('#app').innerHTML = '<div class="box" style="text-align:center;padding:26px 16px"><div style="font-size:40px">' + (neg ? '⛔' : '⏳') + '</div><div class="big" style="font-size:19px;margin-top:6px">' + (neg ? 'Acesso negado' : 'Aguardando aprovação') + '</div>' +
     '<div class="info" style="font-size:14px;margin-top:8px">' + (neg ? 'O administrador não liberou sua conta.' : 'Seu pedido foi enviado ao administrador. Assim que ele aprovar, o estoque abre aqui.') + '</div><div class="info">Nome: <b>' + esc(S.nome) + '</b></div></div>' +
-    '<button class="bt" id="w-ok">Verificar de novo</button><button class="bt" id="w-tr" style="background:#fff;color:var(--cz);border:1px solid var(--bd);margin-top:10px">Usar outra conta</button>';
+    (!neg && !puLigado() ? '<button class="bt o" id="w-pu" style="margin-bottom:10px">Avisar quando liberar</button>' : '') + '<button class="bt" id="w-ok">Verificar de novo</button><button class="bt" id="w-tr" style="background:#fff;color:var(--cz);border:1px solid var(--bd);margin-top:10px">Usar outra conta</button>';
+  if ($('#w-pu')) $('#w-pu').onclick = function () { puLigar(function () { var b = $('#w-pu'); if (b) b.remove(); }); };
   $('#w-tr').onclick = login;
   if (neg) try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(lista|clis|cli_.*|doss|dos_.*)$/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
   $('#w-ok').onclick = entrar;
@@ -1081,8 +1082,8 @@ function agendaDesenhar() {
 function mais() {
   S.tela = 'mais'; cab('Mais', false, false);
   $('#app').innerHTML = '<div class="box" style="display:flex;align-items:center;gap:14px">' + ic('conta') + '<div><b>' + esc(S.nome) + '</b><div class="info" style="margin:0">' + (S.adm ? 'Administrador' : S.tec ? 'Técnico' : 'Funcionário') + '</div></div></div>' +
-    '<div class="box" style="padding:2px 14px"><button class="mit" id="m-hist">' + ic('hist') + 'Histórico do estoque</button>' + (INSTALADO ? '' : '<button class="mit" id="m-inst">' + ic('inst') + 'Instalar no celular</button>') + '<button class="mit" id="m-sair">' + ic('sair') + 'Sair da conta</button></div>';
-  $('#m-hist').onclick = historico; $('#m-sair').onclick = sairConta;
+    '<div class="box" style="padding:2px 14px"><button class="mit" id="m-hist">' + ic('hist') + 'Histórico do estoque</button>' + puHtml() + (INSTALADO ? '' : '<button class="mit" id="m-inst">' + ic('inst') + 'Instalar no celular</button>') + '<button class="mit" id="m-sair">' + ic('sair') + 'Sair da conta</button></div>';
+  puLigarBts(); $('#m-hist').onclick = historico; $('#m-sair').onclick = sairConta;
   if ($('#m-inst')) $('#m-inst').onclick = instalar;
 }
 function clientes() {
@@ -1242,4 +1243,4 @@ function abrir3d(url) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-</script><script src="central.js"></script><script src="dossie.js"></script><script src="planta.js"></script><script src="pontos.js"></script></body></html>
+</script><script src="central.js"></script><script src="push.js"></script><script src="dossie.js"></script><script src="planta.js"></script><script src="pontos.js"></script></body></html>
