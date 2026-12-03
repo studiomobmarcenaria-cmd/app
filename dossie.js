@@ -229,7 +229,7 @@ function dsTela() {
   S.tela = 'dosd'; if (!S.adm && DS.fase === 'prop') DS.fase = 'contato';
   cab((d.contato && d.contato.nome) || 'Dossiê', true, false);
   var os = d.os || {};
-  h = '<div class="info" style="margin:0 2px">' + (os.numero ? 'OS ' + esc(os.numero) + (os.descricao ? ' · ' + esc(os.descricao) : '') : 'Sem OS (vincule no SketchUp)') + (d.lib && d.lib.ok ? ' · <b style="color:var(--vd)">Liberado</b>' : '') + '</div>' + dsTopo() +
+  h = '<div class="info" style="margin:0 2px">' + (os.numero ? 'OS ' + esc(os.numero) + (os.descricao ? ' · ' + esc(os.descricao) : '') : 'Sem OS') + (S.adm ? ' · <a class="lnk2" data-dsos="1">' + (os.numero ? 'Trocar OS' : 'Vincular OS') + '</a>' : '') + (d.lib && d.lib.ok ? ' · <b style="color:var(--vd)">Liberado</b>' : '') + '</div>' + dsTopo() +
     '<div class="ds-f">' + ab.map(function (a) { return '<button class="chip' + (DS.fase === a[0] ? ' on' : '') + '" data-fs="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>';
   if (DS.fase === 'contato') {
     var c = d.contato || {};

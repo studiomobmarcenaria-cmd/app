@@ -142,13 +142,17 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;str
 details>summary{cursor:pointer;list-style:none;color:var(--cz);font-size:14px;font-weight:600;padding:12px 0 2px}details>summary::-webkit-details-marker{display:none}
 details>summary:after{content:' ▾'}details[open]>summary:after{content:' ▴'}
 .mit{display:flex;align-items:center;gap:14px;width:100%;border:0;border-top:1px solid #eaeef2;background:none;padding:16px 4px;font:600 15px "Segoe UI",system-ui,sans-serif;color:var(--tx);text-align:left}.mit:first-child{border-top:0}.mit svg{color:var(--cz)}
+body.larga main{max-width:960px}.abas em{font-style:normal;background:var(--vm);color:#fff;border-radius:99px;padding:0 6px;font-size:11px;margin-left:4px}
+.cp .acoes{margin-top:10px}.cp .bt{padding:11px 8px;font-size:14px}.cp b.q{font-size:15px}
+.etq{background:#fff;border:1px solid var(--bd);margin:0 auto 10px;max-width:400px}.etq svg{display:block;width:100%}
+@media print{@page{size:100mm 50mm;margin:0}header,#nav,#msg,#inst,#novo,.np{display:none!important}body,body.sn{padding:0;background:#fff}main{padding:0;max-width:none;margin:0}.etq{border:0;margin:0;max-width:none;width:100mm;height:50mm;overflow:hidden;break-after:page}.etq:last-child{break-after:auto}.etq svg{width:100mm;height:50mm}}
 </style></head><body>
 <header><button id="voltar" style="display:none" aria-label="Voltar">‹</button><span class="sm">SM</span><h1 id="titulo">Estoque</h1></header>
 <div id="inst" style="display:none;background:#e8f0fe;padding:9px 14px;font-size:14px;justify-content:center;gap:14px"><span>Este celular ainda não tem o app.</span><a id="instb" style="color:var(--az);font-weight:700;cursor:pointer">Instalar</a></div>
 <main id="app"><div class="vazio">Carregando…</div></main>
 <button id="novo" style="display:none" aria-label="Adicionar sobra"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="msg"></div>
-<nav id="nav"><button data-ir="estoque"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>Estoque</button><button data-ir="clientes"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.5 3.5 0 010 6.5M18 14.5c2 .8 3 2.700 3 5.500"/></svg>Clientes</button><button data-ir="mais"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mais</button></nav>
+<nav id="nav"><button data-ir="estoque"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>Estoque</button><button data-ir="clientes"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.5 3.5 0 010 6.5M18 14.5c2 .8 3 2.700 3 5.500"/></svg>Clientes</button><button data-ir="central" id="nav-cen" style="display:none;position:relative"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Central<b id="nav-n" style="display:none;position:absolute;top:4px;left:calc(50% + 8px);background:var(--vm);color:#fff;border-radius:99px;min-width:18px;padding:0 5px;font-size:11px"></b></button><button data-ir="mais"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mais</button></nav>
 <script>/* Studio Mob 02/12: tela fica no aparelho (abre na hora); dados pela API do Apps Script */ window.SM_API='https://script.google.com/macros/s/AKfycbzc9nRjN4tF26O0J9_z3LDD0soZhwo8b_LUwgKxuhA4qEaKXYckVGQz64I5-q7saGo/exec';</script>
 <script>
 // 02/12 VELOCIDADE: no app instalado (GitHub, window.SM_API) a tela já está no aparelho e os dados vêm por fetch
@@ -207,7 +211,7 @@ function entrar() {
   chama('entrar', {}, function (r) {
     if (r.nome) S.nome = r.nome; S.adm = !!r.admin; S.tec = !!r.tec;
     try { localStorage.setItem('sm_adm', S.adm ? '1' : '0'); } catch (e) {}
-    if (r.estado === 'aprovado') setTimeout(adiantar, 300); // 02/12: já busca clientes e detalhes em segundo plano
+    if (r.estado === 'aprovado') { setTimeout(adiantar, 300); if (S.adm) setTimeout(function () { cenLer(); }, 1500); } // 02/12: já busca clientes e detalhes em segundo plano
     var temId = temId0;
     if (r.estado === 'aprovado' && !temId && S.modo === 'clientes') { if (['lista', 'clis', 'espera'].indexOf(S.tela) >= 0) clientes(); } // 02/12: abre onde parou (menu do SM)
     else if (r.estado === 'aprovado') { if (temId) modo('estoque'); carregar(function () { if (temId) ver(ID0); else if (['lista', 'espera'].indexOf(S.tela) >= 0) lista(); }); }
@@ -215,7 +219,7 @@ function entrar() {
   });
 }
 function esquecer() { // apaga sessão e dados guardados no aparelho
-  S.tok = ''; S.nome = ''; S.adm = false; S.lista = []; S.ini = 0; S.adiantou = 0;
+  S.tok = ''; S.nome = ''; S.adm = false; S.lista = []; S.ini = 0; S.adiantou = 0; if (window.CEN) { CEN.d = null; CEN.sel = {}; cenBadge(); }
   try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(ses|tok|nome|adm|lista|clis|cli_.*|doss|dos_.*)$|^sm3d:/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
 }
 function login() {
@@ -306,7 +310,8 @@ function carregar(depois) {
 function cab(t, voltar, novo) {
   $('#titulo').textContent = t; $('#voltar').style.display = voltar ? '' : 'none'; $('#novo').style.display = novo ? '' : 'none';
   document.body.classList.toggle('sn', S.tela === 'espera' || S.tela === 'ed');
-  var ir = { clis: 'clientes', cli: 'clientes', agenda: 'clientes', dos: 'clientes', dosd: 'clientes', dosp: 'clientes', dosa: 'clientes', dosh: 'clientes', dosn: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais' }[S.tela] || 'estoque';
+  var ir = { clis: 'clientes', cli: 'clientes', agenda: 'clientes', dos: 'clientes', dosd: 'clientes', dosp: 'clientes', dosa: 'clientes', dosh: 'clientes', dosn: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais', central: 'central', etqv: 'central' }[S.tela] || 'estoque';
+  $('#nav-cen').style.display = S.adm ? '' : 'none'; document.body.classList.toggle('larga', S.tela === 'central');
   [].forEach.call(document.querySelectorAll('#nav button'), function (b) { b.classList.toggle('on', b.dataset.ir === ir); });
   faixa(); if (cab.k !== S.tela + t) { cab.k = S.tela + t; window.scrollTo(0, 0); }
 }
@@ -451,11 +456,15 @@ function ver(id) {
     '<div class="fig2">' + desenho(s, 600, 330, true) + '</div>' + (pontos(s) ? '<div class="info">Irregular: verde = área útil.</div>' : '') + dl([['Local', s.local], ['Obs.', s.obs]]) +
     '<details><summary>Detalhes</summary>' + dl([['Código', s.id], ['Projeto', s.projeto], ['Cliente', s.cliente], ['Origem', s.origem], ['Criada', s.criada], ['Atualizada', s.atualizada]]) + '<div id="v-hist"></div></details></div>';
   if (disp) h += '<div class="acoes" style="grid-template-columns:1fr 1fr auto"><button class="bt" id="a-aj">Cortei / ajustar</button><button class="bt o" id="a-usar">Usei inteira</button><button class="bt c" id="a-mais" aria-label="Mais ações" style="width:52px">⋯</button></div>' +
-    '<div class="acoes" id="v-mais" style="display:none;margin-top:10px"><button class="bt c" id="a-info">Local / obs.</button><button class="bt x" id="a-desc">Descartar</button></div>' +
+    '<div class="acoes" id="v-mais" style="display:none;margin-top:10px"><button class="bt c" id="a-info">Local / obs.</button><button class="bt x" id="a-desc">Descartar</button>' + (S.adm ? '<button class="bt c" id="a-gir">Inverter veio</button>' : '') + '</div>' +
     (S.adm ? '' : '<div class="info" style="text-align:center">As alterações vão para aprovação do administrador.</div>');
   else if (s.status === 'usada' || s.status === 'descartada') h += '<button class="bt o" id="a-volt">Voltar para o estoque</button>';
   else h += '<div class="info">Esta sobra não está no estoque (' + esc(s.status) + ').</div>';
+  if (S.adm) h += '<div class="acoes" style="margin-top:10px"><button class="bt c" id="a-etq">Etiqueta</button><button class="bt x" id="a-apg">Apagar de vez</button></div>';
   $('#app').innerHTML = h;
+  if ($('#a-etq')) $('#a-etq').onclick = function () { etqVer([s], function () { ver(s.id); }); };
+  if ($('#a-gir')) $('#a-gir').onclick = function () { chama('acao', { acao: 'girar', id: s.id }, function (r) { at(r); }); };
+  if ($('#a-apg')) $('#a-apg').onclick = function () { if (confirm('APAGAR a sobra ' + nome(s) + ' (' + matEsp(s) + ' ' + mm(s.comp) + ' × ' + mm(s.larg) + ')? Ela some da lista e o app não desfaz. Para manter o histórico, use Descartar.')) chama('acao', { acao: 'apagar', id: s.id }, function () { S.lista = S.lista.filter(function (x) { return x.id !== s.id; }); try { localStorage.setItem('sm_lista', JSON.stringify(S.lista)); } catch (e) {} aviso('Apagada'); lista(); }); };
   if ($('#a-mais')) $('#a-mais').onclick = function () { var m = $('#v-mais'); m.style.display = m.style.display === 'none' ? '' : 'none'; };
   ler('historico', { id: s.id, max: 6 }, function (r) { if (!r.itens.length || S.tela !== 'ver' || !S.atual || S.atual.id !== s.id) return; $('#v-hist').innerHTML = '<div class="cli-g">Histórico</div>' + histHtml(r.itens, false); });
   var at = function (r) { S.lista = S.lista.map(function (x) { return x.id === r.sobra.id ? r.sobra : x; }); aviso('Salvo'); ver(r.sobra.id); };
@@ -971,6 +980,7 @@ function salvar(s) {
 
 $('#novo').onclick = function () { editor(null); };
 $('#voltar').onclick = function () {
+  if (S.tela === 'etqv') { var ev = CEN.volta; CEN.volta = null; if (ev) ev(); else central(); return; }
   if (dsVoltar()) return;
   if (S.tela === 'cli' && CAL.pid === S.cpid && calMuds().length && !confirm('Sair sem salvar os dias marcados?')) return;
   if (S.tela === 'cli') CAL.pid = '';
@@ -986,6 +996,7 @@ $('#instb').onclick = function () { instalar(); };
 $('#nav').onclick = function (e) {
   var b = e.target.closest('button'); if (!b || S.tela === 'espera') return;
   if (b.dataset.ir === 'mais') { mais(); return; }
+  if (b.dataset.ir === 'central') { central(); return; }
   modo(b.dataset.ir);
   if (b.dataset.ir === 'clientes') clientes(); else if (S.lista.length) lista(); else carregar();
 };
@@ -1231,4 +1242,4 @@ function abrir3d(url) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-</script><script src="dossie.js"></script><script src="planta.js"></script><script src="pontos.js"></script></body></html>
+</script><script src="central.js"></script><script src="dossie.js"></script><script src="planta.js"></script><script src="pontos.js"></script></body></html>
