@@ -47,7 +47,7 @@ function ptNome(o) { return (o.nome ? o.nome + ' · ' : '') + ptMod(o)[0]; }
 
 // ---------------------------------------------------------------- vista da parede
 function ptLado(t, w, g) { return g.hor ? t : w.L - t; } // da esquerda de quem olha por dentro
-function ptAbre(wid) { if (PL.d3) pl3dFecha(); PL.ev = wid; PL.sel = null; PL.campo = 0; PL.txt = ''; PL.zo = 1; PL.ox = PL.oy = 0; PL.novoPt = ''; PL.refN = 0; plDes(); }
+function ptAbre(wid) { if (PL.d3) pl3dFecha(); PL.ca = ''; PL.ev = wid; PL.sel = null; PL.campo = 0; PL.txt = ''; PL.zo = 1; PL.ox = PL.oy = 0; PL.novoPt = ''; PL.refN = 0; plDes(); }
 function ptSvg(g, W, H) {
   var w = plPar(g, PL.ev), m = PL.modo, k = PL.k; if (!w) return '';
   var hm = Math.max(ptH(k, m, w, 0), ptH(k, m, w, w.L)), M = 30, esc0 = Math.min((W - 2 * M) / w.L, (H - 2 * M) / hm), e = esc0 * (PL.zo || 1), s = PL.sel && PL.sel[0] === 'pt' && ptPos(k, m, g, PL.sel[1]);

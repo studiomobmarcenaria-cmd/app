@@ -100,9 +100,9 @@ function plAbSolta() {
 }
 // segurar o dedo na abertura abre as configurações (planta e vista da parede)
 function plSegIni(c, e) {
-  plSegFim(); if (PL.novoOb || PL.novoPd || PL.novoPin || PL.pinta || PL.refN || PL.novoPt) return;
-  var b = c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, hp = PL.ev && !PL.refN ? ptPega(x, y) : null, h = hp || (PL.ev ? ptAbPega(x, y) : plAbPega(PL.v.ix(x), PL.v.iy(y))); if (!h) return;
-  PL.seg = { x: e.clientX, y: e.clientY, t: setTimeout(function () { PL.seg = null; PL.segFoi = true; try { navigator.vibrate(30); } catch (z) {} PL.arr = PL.ar0 = PL.arrAb = null; if (hp) ptCfg(h.id); else plAbCfg(h.id); }, 450) };
+  plSegFim(); if (PL.novaDg || PL.novoOb || PL.novoPd || PL.novoPin || PL.pinta || PL.refN || PL.novoPt) return;
+  var b = c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, hp = PL.ev && !PL.refN ? ptPega(x, y) : null, h = hp || (PL.ev ? ptAbPega(x, y) : plAbPega(PL.v.ix(x), PL.v.iy(y))), hq = PL.ev ? null : plObToca(PL.v.ix(x), PL.v.iy(y)); if (hq && hq.o.tipo !== 'ponto') hq = null; if (hq) h = hq; if (!h) return;
+  PL.seg = { x: e.clientX, y: e.clientY, t: setTimeout(function () { PL.seg = null; PL.segFoi = true; try { navigator.vibrate(30); } catch (z) {} PL.arr = PL.ar0 = PL.arrAb = null; if (hp) ptCfg(h.id); else if (hq) plPisoCfg(h.id); else plAbCfg(h.id); }, 450) };
 }
 function plSegFim() { if (PL.seg) { clearTimeout(PL.seg.t); PL.seg = null; } var f = PL.segFoi; PL.segFoi = false; return f; }
 function ptAbPega(px, py) {
@@ -172,6 +172,85 @@ function plPisoRef(id, w) {
     if (tinha) plSet(['ob', id, D], r.travas === 2 && v >= 0 ? v : null); plSet(['ob', id, C], w.id);
   }
   PL.campo = Math.max(0, plCampos().findIndex(function (c) { return c[1][2] === D; })); PL.txt = ''; plDes();
+}
+// ---------------------------------------------------------------- 03/12 piso e teto: vista própria (PL.ca = 'p' | 't'), igual à da parede
+function plCaDe(o) { return o.tipo === 'ponto' ? (PTP[o.mod] || PTP.pret)[4] : o.tipo === 'viga' || o.tipo === 'rebaixo' ? 't' : o.tipo === 'mureta' ? 'p' : ''; }
+function plCaVe(o) { var c = plCaDe(o); return !PL.ca || !c || c === PL.ca; }
+function plCaNome(o) { return (o.nome ? o.nome + ' · ' : '') + (PTP[o.mod] || PTP.pret)[0]; }
+function pl3dOc() { var v = PL.oc3 || {}; return { w: v.w && !PL.refN && !PL.pinta, p: v.p, t: v.t }; } // para tocar na referência as paredes voltam
+function plCaAbre(c) { if (PL.d3) { pl3dFecha(); PL.volta3 = true; } PL.ev = null; PL.ca = c; PL.sel = null; PL.campo = 0; PL.txt = ''; PL.novoOb = PL.novoPt = PL.pinta = PL.troca = ''; PL.refN = 0; PL.novaDg = null; PL.novoPin = PL.novoPd = PL.mais = false; plDes(); }
+function plCaPts() { var m = PL.modo; return plObs(PL.k, m, PL.geo).filter(function (r) { return r.tipo === 'ponto' && plCaDe(r.o) === PL.ca; }); }
+function plCaFalta(r) { return [1, 2].some(function (q) { return plDist(r.o, q, PL.modo) == null; }); }
+function plCaPainel(B, pode) {
+  var t = PL.ca === 't', l = plCaPts(), fa = l.filter(plCaFalta).length;
+  B('cax', PL.volta3 ? '‹ 3D' : '‹ Planta'); B('fotos', 'Fotos (' + plFotosL('par', t ? 'teto' : 'piso').length + ')', 'on');
+  if (pode) { B('piso' + PL.ca, '+ Ponto', 'on'); if (t) { B('ob_viga', '+ Viga'); B('ob_rebaixo', '+ Rebaixe'); } else { B('ob_coluna', '+ Coluna'); B('ob_mureta', '+ Mureta'); } }
+  B('calista', 'Lista'); if (dsPodeTec()) B('nota', '+ Anotação');
+  return l.length ? l.length + (l.length > 1 ? ' pontos' : ' ponto') + (fa ? ' · falta medir ' + fa : ' · todos medidos') : (t ? 'Teto' : 'Piso') + ' · nenhum ponto';
+}
+function plCaLista() {
+  var e = document.createElement('div'); e.id = 'pl-fo'; e.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--fd);overflow:auto;padding:14px';
+  e.innerHTML = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><b style="flex:1;font-size:17px">Pontos do ' + (PL.ca === 't' ? 'teto' : 'piso') + '</b><button class="pl-b" id="pf-x">✕ Fechar</button></div>' + (plCaPts().map(function (r) { return '<div class="box" data-pi="' + r.id + '" style="padding:10px;margin-bottom:8px;border-left:5px solid ' + PTC[r.mod[1]][1] + '"><b>' + esc(plCaNome(r.o)) + '</b><br>' + [1, 2].map(function (q) { var R = plPar(PL.geo, plRef(r.o, q, PL.modo)), d = plDist(r.o, q, PL.modo); return R ? 'da ' + R.nome + ' ' + (d == null ? '—' : mm(d)) : ''; }).filter(Boolean).join(' · ') + ' · ' + (r.red ? 'Ø ' + mm(r.larg) : mm(r.larg) + ' × ' + mm(r.prof)) + '</div>'; }).join('') || '<div class="vazio">Nenhum ponto.</div>');
+  document.body.appendChild(e); e.querySelector('#pf-x').onclick = function () { e.remove(); };
+  [].forEach.call(e.querySelectorAll('[data-pi]'), function (b) { b.onclick = function () { e.remove(); PL.sel = ['ob', b.dataset.pi]; PL.campo = 0; PL.txt = ''; plDes(); }; });
+}
+function plGeom(id, v) { var o = plAmb(PL.k).ob[id]; plSet(['ob', id, 'geom'], v); if (v === 'red') ['prof', 'fprof'].forEach(function (c) { if (plTem(o[c])) plSet(['ob', id, c], null); }); PL.campo = 0; PL.txt = ''; }
+function plPisoIgual(id) { // cópia ao lado: mesmo modelo, tamanho e referências; falta medir
+  var o = plAmb(PL.k).ob[id], m = PL.modo, f = m === 'f', r = plOb(id, o, m, PL.geo), n = dsId('o'), da = Math.max(150, r.larg * 1.5), u = r.u, x = r.c[0] + u[0] * da, y = r.c[1] + u[1] * da;
+  if (PL.geo.fech && !dentro(PL.geo.ps.slice(0, -1), x, y)) { x = r.c[0] - u[0] * da; y = r.c[1] - u[1] * da; }
+  if (f) plSet(['ob', n, 'fonly'], true);
+  plSet(['ob', n, 'tipo'], 'ponto'); plSet(['ob', n, 'w'], r.w.id); plSet(['ob', n, 'mod'], o.mod); if (o.geom) plSet(['ob', n, 'geom'], o.geom); plSet(['ob', n, 'x'], Math.round(x)); plSet(['ob', n, 'y'], Math.round(y));
+  [1, 2].forEach(function (q) { var v = plRef(o, q, m); if (v) plSet(['ob', n, 'r' + q], v); });
+  ['larg', 'prof'].forEach(function (c) { var v = plN(o, c, m); if (v != null) plSet(['ob', n, f ? 'f' + c : c], v); });
+  PL.sel = ['ob', n]; PL.campo = 0; PL.txt = '';
+}
+// ---------------------------------------------------------------- 03/12 lista do que falta medir (toca e vai ao item)
+function plFaltas() {
+  var k = PL.k, m = PL.modo, g = PL.geo, a = plAmb(k), l = [], d = [], sel = PL.sel, ca = PL.ca, ev = PL.ev; PL.ca = ''; PL.ev = null;
+  var falta = function (s) { PL.sel = s; return plCampos().filter(function (c) { return !plTem(c[2]) && c[4] == null && !/vazio/.test(c[0]); }).map(function (c) { return c[0]; }); };
+  if (!g.fech) l.push({ t: 'Planta aberta', x: 'feche o contorno' }); else if (g.gap) l.push({ t: 'A planta não fecha', x: 'faltam ' + mm(g.gap) + ' mm' }); if (plDgAviso(g)) l.push({ t: 'Diagonal', x: plDgAviso(g) });
+  g.ws.forEach(function (w) { if (!w.med) l.push({ t: 'Parede ' + w.nome, x: 'comprimento', s: ['par', w.id] }); });
+  if (!plPd(k, m).some(function (p) { return p.med; })) l.push({ t: 'Pé-direito', x: 'nenhuma altura medida', s: null });
+  plPd(k, m).forEach(function (p) { if (p.id !== 'geral' && !p.med) l.push({ t: 'Altura no ponto', x: 'pé-direito', s: ['pd', p.id] }); });
+  g.ws.forEach(function (w) { plAbs(k, w.id, m).forEach(function (q) { var f = falta(['ab', q.id]); if (f.length) l.push({ t: PLA[q.o.tipo] + ' · parede ' + w.nome, x: f.join(', '), s: ['ab', q.id] }); }); });
+  plObs(k, m, g).forEach(function (r) { var f = falta(['ob', r.id]); if (f.length) l.push({ t: r.tipo === 'ponto' ? plCaNome(r.o) + ' · ' + (r.teto ? 'teto' : 'piso') : plObN(r.o), x: f.join(', '), s: ['ob', r.id], ca: r.tipo === 'ponto' ? plCaDe(r.o) : '' }); });
+  ptTodos(k, m, g).forEach(function (p) { var f = falta(['pt', p.id]); if (f.length) l.push({ t: ptNome(p.o) + ' · parede ' + p.w.nome, x: f.join(', '), s: ['pt', p.id], ev: p.w.id }); });
+  if (g.fech && g.ws.length > 3 && !(g.dg || []).length && g.ws.some(function (w) { return w.ang == null; })) d.push({ t: 'Nenhuma diagonal medida', x: 'confirma o esquadro', b: 'dg' });
+  g.ws.forEach(function (w) { if (!plFotosL('par', w.id).length) d.push({ t: 'Parede ' + w.nome, x: 'sem foto', fo: w.id }); });
+  PL.sel = sel; PL.ca = ca; PL.ev = ev; return { n: l.length, l: l, d: d };
+}
+function plFaltasTela() {
+  var q = plFaltas(), tudo = q.l.concat(q.d), e = document.createElement('div'), li = function (x, i) { return '<div class="box" data-fx="' + i + '" style="padding:10px;margin-bottom:8px;border-left:5px solid ' + (i < q.n ? '#d97706' : '#94a3b8') + '"><b>' + esc(x.t) + '</b><br>' + esc(x.x) + '</div>'; };
+  e.id = 'pl-fo'; e.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--fd);overflow:auto;padding:14px';
+  e.innerHTML = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><b style="flex:1;font-size:17px">Falta medir · ' + (PL.modo === 'f' ? 'fina' : 'inicial') + '</b><button class="pl-b" id="pf-x">✕ Fechar</button></div>' + (q.l.map(li).join('') || '<div class="vazio">Tudo medido.</div>') + (q.d.length ? '<div class="cli-g">Conferir</div>' + q.d.map(function (x, i) { return li(x, q.n + i); }).join('') : '');
+  document.body.appendChild(e); e.querySelector('#pf-x').onclick = function () { e.remove(); };
+  [].forEach.call(e.querySelectorAll('[data-fx]'), function (b) { b.onclick = function () {
+    var x = tudo[Number(b.dataset.fx)]; e.remove(); if (x.fo) { plFotos('par', x.fo); return; } PL.volta3 = false; if (PL.d3) pl3dFecha();
+    if (x.ev) ptAbre(x.ev); else plCaAbre(x.ca || ''); PL.volta3 = false; if (x.b === 'dg') { if (!plPode()) { plDes(); return; } PL.novaDg = []; } PL.sel = x.s || null; PL.campo = 0; PL.txt = ''; if (PL.sel) PL.campo = Math.max(0, plCampos().findIndex(function (c) { return !plTem(c[2]) && c[4] == null; })); plDes();
+  }; });
+}
+// segurar o ponto do piso/teto: tudo numa tela
+function plPisoCfg(id) {
+  var m = PL.modo, f = m === 'f', g = PL.geo, o = (plAmb(PL.k).ob || {})[id], r = o && plOb(id, o, m, g), pode = plPode(), e = document.createElement('div'); if (!r) return;
+  PL.sel = ['ob', id]; PL.campo = 0; PL.txt = ''; var cs = plCampos(); if ($('#pl-fo')) $('#pl-fo').remove();
+  e.id = 'pl-fo'; e.style.cssText = 'position:fixed;inset:0;z-index:50;background:#0007;display:flex;align-items:flex-end';
+  e.innerHTML = '<div style="background:#fff;width:100%;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">' + esc(plCaNome(o)) + ' · ' + (r.teto ? 'teto' : 'piso') + (f ? ' · fina' : '') + '</b><button class="pl-b" data-c="x">✕</button></div><div class="pl-i" style="padding-top:4px">Medidas até o centro do ponto · medir da parede:</div>' +
+    (pode && plDono(o) ? '<div class="pl-l" style="margin:6px 0">' + [['red', 'Redondo'], ['ret', 'Retangular']].map(function (z) { return '<button class="pl-b' + ((z[0] === 'red') === plRed(o) ? ' on' : '') + '" style="flex:1" data-g="' + z[0] + '">' + z[1] + '</button>'; }).join('') + '</div>' : '') +
+    '<div class="pl-l" style="flex-wrap:wrap;margin:6px 0">' + g.ws.map(function (w) { return '<button class="pl-b' + (plRef(o, 1, m) === w.id || plRef(o, 2, m) === w.id ? ' on' : '') + '" data-r="' + w.id + '"' + (pode ? '' : ' disabled') + '>' + w.nome + '</button>'; }).join('') + '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + cs.map(function (q) { var n = q[1][2], v = o[n]; return '<label style="font-size:12px;color:var(--cz)">' + q[0] + (f && plTem(o[n.slice(1)]) ? ' · inicial ' + mm(o[n.slice(1)]) : '') + '<input inputmode="decimal" data-v="' + n + '" value="' + (plTem(v) ? mm(v) : '') + '" placeholder="' + (q[4] != null ? mm(q[4]) : '') + '"' + (pode ? '' : ' disabled') + ' style="width:100%;box-sizing:border-box;font-size:20px;padding:9px;border:1px solid var(--bd);border-radius:10px"></label>'; }).join('') + '</div>' +
+    '<div class="pl-l" style="margin-top:12px">' + (pode ? '<button class="pl-b x" data-c="apaga">Apagar</button>' : '') + '<button class="pl-b on" style="flex:1" data-c="ok">Pronto</button></div></div>';
+  document.body.appendChild(e);
+  var grava = function () { var ok = true; [].forEach.call(e.querySelectorAll('[data-v]'), function (i) { var n = i.dataset.v, t = i.value.trim(), v = t === '' ? null : dsMm(t); if (v != null && (!(v >= 0) || v > 100000 || /(larg|prof)$/.test(n) && !(v > 0))) { aviso('Valor inválido.', true); i.focus(); ok = false; return; } if (ok && (v == null ? plTem(o[n]) : Number(o[n]) !== v || !plTem(o[n]))) plSet(['ob', id, n], v); }); PL.geo = plGeo(PL.k, m); return ok; };
+  e.onclick = function (ev) {
+    var q = ev.target.closest('[data-c],[data-r],[data-g]'); if (ev.target === e) q = { dataset: { c: 'ok' } }; if (!q) return; var d = q.dataset;
+    if (d.c === 'x') { e.remove(); plDes(); return; }
+    if (!pode) { if (d.c === 'ok') { e.remove(); plDes(); } return; }
+    if (d.c === 'apaga') { if (confirm('Apagar?')) { plSet(['ob', id, f && !o.fonly ? 'foff' : 'apagado'], true); PL.sel = null; e.remove(); plDes(); } return; }
+    if (!grava()) return;
+    if (d.c === 'ok') { e.remove(); plDes(); return; }
+    if (d.g) { if ((d.g === 'red') !== plRed(o)) plGeom(id, d.g); plDes(); plPisoCfg(id); return; }
+    plPisoRef(id, plPar(g, d.r)); var cp = plCampos()[PL.campo]; plPisoCfg(id); var i = cp && $('#pl-fo [data-v="' + cp[1][2] + '"]'); if (i) { i.focus(); i.select(); }
+  };
 }
 // segurar o ponto: tudo numa tela
 function ptCfg(id) {
