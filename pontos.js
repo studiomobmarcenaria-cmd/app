@@ -128,7 +128,7 @@ function ptPainel(B) { // devolve [info, aviso] e põe os botões
     B('fotosPt', 'Fotos (' + plFotosL('pin', s[1]).length + ')'); if (pode && plDono(o)) B('ptnome', 'Nome'); if (pode) B('apaga', 'Apagar', 'x'); B('solta', 'Fechar');
     var ini = m === 'f' && !o.fonly && (plTem(o.d) || plTem(o.z)) ? ' · inicial ' + [o.d, o.z].map(function (v) { return plTem(v) ? mm(v) : '—'; }).join(' / ') : ''; return [esc(ptNome(o)) + ' · medidas do centro' + ini, av];
   }
-  B('evx', PL.volta3 ? '‹ 3D' : '‹ Planta'); if (pode) { B('pt', '+ Ponto', 'on'); B('porta', '+ Porta'); B('janela', '+ Janela'); B('vao', '+ Vão'); B('vazado', '+ Vazado'); B('recuo', '+ Recuo'); } B('evant', 'Parede ‹'); B('evprox', 'Parede ›'); B('zoom', 'Zoom ' + (PL.zo || 1) + '×'); B('evcopia', 'Lista'); B('evpar', 'Medida da parede'); if (dsPodeTec()) B('nota', '+ Anotação');
+  B('evx', PL.volta3 ? '‹ 3D' : '‹ Planta'); B('fotos', 'Fotos (' + plFotosL('par', w.id).length + ')', 'on'); if (pode) { B('pt', '+ Ponto', 'on'); B('porta', '+ Porta'); B('janela', '+ Janela'); B('vao', '+ Vão'); B('vazado', '+ Vazado'); B('recuo', '+ Recuo'); } B('evant', 'Parede ‹'); B('evprox', 'Parede ›'); B('zoom', 'Zoom ' + (PL.zo || 1) + '×'); B('evcopia', 'Lista'); B('evpar', 'Medida da parede'); if (dsPodeTec()) B('nota', '+ Anotação');
   var n = ptLista(k, m, w.id).length, fa = ptFalta(k, m, w.id); return [n ? n + (n > 1 ? ' pontos' : ' ponto') + (fa ? ' · falta medir ' + fa : ' · todos medidos') : 'Vista por dentro · nenhum ponto nesta parede', ''];
 }
 function ptEscolha() { // passo 1: grupo; passo 2: modelo; passo 3: tocar

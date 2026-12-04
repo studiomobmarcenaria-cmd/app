@@ -461,7 +461,7 @@ function plAcao(b) {
   if (ptAcao(b)) return;
   if (b === 'solta') { PL.sel = null; PL.txt = ''; PL.campo = 0; }
   else if (b === 'ant' || b === 'prox') { var i = g.ws.findIndex(function (w) { return w.id === s[1]; }); PL.sel = ['par', g.ws[(i + (b === 'prox' ? 1 : g.ws.length - 1)) % g.ws.length].id]; PL.txt = ''; PL.campo = 0; }
-  else if (b === 'fotos') { plFotos('par', s[1]); return; }
+  else if (b === 'fotos') { plFotos('par', s && s[0] === 'par' ? s[1] : PL.ev); return; } // na vista da parede não há seleção
   else if (b === 'fotosPin') { plFotos('pin', s[1]); return; }
   else if (b === 'abtipo') plSet(['ab', s[1], 'tipo'], PLX[a.ab[s[1]].tipo]);
   else if (b === 'recuo') plRcNovo(PL.ev || s[1]);
