@@ -322,6 +322,7 @@ function plSvg(g, W, H) {
     var la = of([(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], 24); h += '<text x="' + X(la[0]) + '" y="' + Y(la[1]) + '" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#8c959f">' + w.nome + (plBaixa(w, m) ? ' · h ' + mm(plBaixa(w, m)) : '') + '</text>';
     if (w.ai != null && (w.ang != null || Math.abs(w.ai - 90) > 0.3 && Math.abs(w.ai - 270) > 0.3)) { var nx = g.ws[g.ws.indexOf(w) + 1] || g.ws[0], n2 = plDentro(nx, g), ca = [w.b[0] + (n[0] + n2[0]) * 15 / v.k, w.b[1] + (n[1] + n2[1]) * 15 / v.k]; h += '<text x="' + X(ca[0]) + '" y="' + Y(ca[1]) + '" text-anchor="middle" dominant-baseline="central" font-size="10" fill="' + (w.ang != null ? '#7c3aed' : '#8c959f') + '">' + mm(w.ai) + '°</text>'; }
   });
+  h += mvPlanta(g, q);
   plObs(PL.k, m, g).forEach(function (r) {
     if (!plCaVe(r.o)) return; var on = PL.sel && PL.sel[1] === r.id, pt = r.pol.map(q).join(' ');
     if (r.tipo === 'ponto') { var pc = on ? '#7c3aed' : PTC[r.mod[1]][1], ds = r.travas < 2 ? ' stroke-dasharray="3 2"' : '', mi = Math.max(5, Math.max(r.larg, r.prof) * v.k / 2); h += (r.red || mi <= 5 ? '<circle cx="' + X(r.c[0]) + '" cy="' + Y(r.c[1]) + '" r="' + mi + '"' : '<polygon points="' + pt + '"') + ' fill="' + pc + '55" stroke="' + pc + '" stroke-width="2"' + ds + '/><text x="' + X(r.c[0]) + '" y="' + (Y(r.c[1]) - mi - 7) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + pc + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + esc(r.o.nome || r.mod[0]) + '</text>'; } else
@@ -543,7 +544,7 @@ function plProx() {
 function plAcao(b) {
   var g = PL.geo, a = plAmb(PL.k), s = PL.sel, f = PL.modo === 'f';
   if (b === 'mais' || b === 'maisx') { PL.mais = b === 'mais'; PL.sel = null; plDes(); return; } PL.mais = false;
-  if (ptAcao(b)) return;
+  if (mvAcao(b) || ptAcao(b)) return;
   if (b === 'solta') { PL.sel = null; PL.txt = ''; PL.campo = 0; }
   else if (b === 'ant' || b === 'prox') { var i = g.ws.findIndex(function (w) { return w.id === s[1]; }); PL.sel = ['par', g.ws[(i + (b === 'prox' ? 1 : g.ws.length - 1)) % g.ws.length].id]; PL.txt = ''; PL.campo = 0; }
   else if (b === 'fotos') { plFotos('par', s && s[0] === 'par' ? s[1] : PL.ca ? (PL.ca === 't' ? 'teto' : 'piso') : PL.ev); return; } // na vista da parede não há seleção
@@ -731,6 +732,7 @@ function pl3dCena(k, m, g) {
     var b = new T.Mesh(new T.BoxGeometry(cmp, al, a ? r.larg : r.prof), new T.MeshLambertMaterial({ color: PL.sel && PL.sel[1] === r.id ? 0xc4b5fd : 0xf3f4f5, transparent: a, opacity: a ? 0.5 : 1 })), mt = new T.Matrix4().makeBasis(new T.Vector3(r.u[0], 0, -r.u[1]), new T.Vector3(0, 1, 0), new T.Vector3(r.u[1], 0, r.u[0]));
     b.applyMatrix4(mt); var ce = r.viga ? [r.c[0] + r.u[0] * (r.t0 + r.t1) / 2, r.c[1] + r.u[1] * (r.t0 + r.t1) / 2] : r.c; b.position.copy(V(ce, a ? h - al / 2 : al / 2)); b.userData.ob = r.id; b.castShadow = b.receiveShadow = !a; cena.add(b); obs.push(b); var be = new T.LineSegments(new T.EdgesGeometry(b.geometry), new T.LineBasicMaterial({ color: 0xaab4c0 })); be.position.copy(b.position); be.quaternion.copy(b.quaternion); cena.add(be); if (a) b.userData.ca = be.userData.ca = 't';
   });
+  var mvs = mv3d(k, g, cena, obs);
   // elemento marcado: linhas até as paredes de referência, com a medida
   if (PL.sel && PL.sel[0] === 'ob') plObs(k, m, g).forEach(function (r) {
     if (r.id !== PL.sel[1]) return; var hp = plAlt(k, m, r.c[0], r.c[1]), em = r.tipo === 'recuo' ? r.base + r.alt / 2 : r.teto || r.viga || r.tipo === 'rebaixo' ? hp : 15, LM = function (p, q, cor) { var l = new T.Line(new T.BufferGeometry().setFromPoints([p, q]), new T.LineBasicMaterial({ color: cor, depthTest: false })); l.renderOrder = 4; cena.add(l); };
@@ -744,7 +746,7 @@ function pl3dCena(k, m, g) {
     var rt = pl3dTexto(p.o.tipo === 'nota' ? '✎ ' + String(p.o.nome || '').split('\n')[0].slice(0, 40) : '📷 ' + plFotosL('pin', p.id).length + ' ' + (p.o.nome || ''), p.o.tipo === 'nota' ? '#1d4ed8' : '#db2777'); rt.position.copy(b.position).add(new T.Vector3(0, 260, 0)); cena.add(rt); var rl = new T.Line(new T.BufferGeometry().setFromPoints([b.position.clone(), rt.position.clone()]), new T.LineBasicMaterial({ color: p.o.tipo === 'nota' ? 0x1d4ed8 : 0xdb2777 })); b.add(rl); rl.position.copy(b.position).negate(); pins.push({ b: b, rt: rt, w: p.o.w });
   });
   cena.add(new T.HemisphereLight(0xffffff, 0xd5dae0, 0.62)); var l = new T.DirectionalLight(0xffffff, 0.42), bb = cBB(g.ps), rr = Math.hypot(bb[2] - bb[0], bb[3] - bb[1], 3000) * 0.65, sc = l.shadow.camera; l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.radius = 5; l.shadow.bias = -0.0008; l.shadow.normalBias = 12; sc.left = sc.bottom = -rr; sc.right = sc.top = rr; sc.near = 10; sc.far = rr * 5; l.target.position.set((bb[0] + bb[2]) / 2, 1000, -(bb[1] + bb[3]) / 2); cena.add(l); cena.add(l.target);
-  return { cena: cena, paredes: paredes, pins: pins, piso: chao, teto: teto, poe: poe, obs: obs, sol: l, rr: rr };
+  return { cena: cena, paredes: paredes, pins: pins, piso: chao, teto: teto, poe: poe, obs: obs, mvs: mvs, sol: l, rr: rr };
 }
 // etiqueta: mesmo tamanho na tela em qualquer distância
 function pl3dTexto(t, cor) {
@@ -755,7 +757,7 @@ function pl3dTexto(t, cor) {
 function pl3dMonta(g) {
   var T = THREE, k = PL.k, m = PL.modo, b = cBB(g.ps), el = document.createElement('div'); pl3dFecha();
   el.style.cssText = 'position:fixed;inset:0;z-index:40;background:#fff;display:flex;flex-direction:column';
-  el.innerHTML = '<div id="p3c" style="flex:1;min-height:0;position:relative;touch-action:none;background:radial-gradient(circle at 50% 35%,#fdfdfd,#d9e0e8)"><div class="p3f" style="top:calc(10px + env(safe-area-inset-top));left:10px;right:10px"><button class="pl-b" id="p3x">‹ Planta</button><span style="flex:1;min-width:0;text-align:center;font:600 13px system-ui;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(plAmb(k).nome) + ' · ' + (m === 'f' ? 'fina' : 'inicial') + '</span>' + PLVB + '</div><div class="p3f" style="right:10px;bottom:10px"><button class="pl-b" id="p3t">De cima</button><button class="pl-b on" id="p3m">Medidas</button></div><div class="p3f" style="right:10px;bottom:62px"><button class="pl-b" data-vis="w">Paredes</button><button class="pl-b" data-vis="p">Piso</button><button class="pl-b" data-vis="t">Teto</button></div></div>';
+  el.innerHTML = '<div id="p3c" style="flex:1;min-height:0;position:relative;touch-action:none;background:radial-gradient(circle at 50% 35%,#fdfdfd,#d9e0e8)"><div class="p3f" style="top:calc(10px + env(safe-area-inset-top));left:10px;right:10px"><button class="pl-b" id="p3x">‹ Planta</button><span style="flex:1;min-width:0;text-align:center;font:600 13px system-ui;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(plAmb(k).nome) + ' · ' + (m === 'f' ? 'fina' : 'inicial') + '</span>' + PLVB + '</div><div class="p3f" style="right:10px;bottom:10px"><button class="pl-b" id="p3t">De cima</button><button class="pl-b on" id="p3m">Medidas</button></div><div class="p3f" style="right:10px;bottom:62px"><button class="pl-b" data-vis="w">Paredes</button><button class="pl-b" data-vis="p">Piso</button><button class="pl-b" data-vis="t">Teto</button><button class="pl-b" data-vis="m">Móveis</button></div></div>';
   document.body.appendChild(el); el.appendChild($('#pl-p')); PL.sel = null; PL.ca = ''; PL.novaDg = null; PL.mais = false; PL.tec3 = ''; PL.txt = ''; PL.campo = 0; plPainel();
   var c = el.querySelector('#p3c'), r = new T.WebGLRenderer({ antialias: true, alpha: true }), C = pl3dCena(k, m, g), cam = new T.PerspectiveCamera(38, 1, 50, 200000); c.appendChild(r.domElement); r.domElement.style.display = 'block'; r.outputEncoding = T.sRGBEncoding; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = true; r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   var alvo = new T.Vector3((b[0] + b[2]) / 2, 900, -(b[1] + b[3]) / 2), R = Math.max(b[2] - b[0], b[3] - b[1], 2600), o = new T.OrbitControls(cam, r.domElement); o.target.copy(alvo); o.enableDamping = true; o.dampingFactor = 0.15; o.maxPolarAngle = 1.5; o.minDistance = 600; o.maxDistance = R * 8;
@@ -764,6 +766,7 @@ function pl3dMonta(g) {
   d.rs = function () { var W = c.clientWidth, H = c.clientHeight; if (!W || !H) return; r.setSize(W, H); cam.aspect = W / H; cam.updateProjectionMatrix(); d.sujo = true; };
   d.quadro = function () { // parede entre a câmera e o ambiente fica transparente
     var V3 = pl3dOc(), esc1 = {}; d.C.cena.children.forEach(function (x) { if (x.userData.ca) x.visible = !V3[x.userData.ca] || d.C.poe === x.userData.ca; }); d.C.paredes.forEach(function (p) { p.g.visible = !V3.w; var f = cam.position.clone().sub(p.meio).dot(p.fora) > 0; p.g.children.forEach(function (x) { x.visible = x === p.baixo ? f : !f; }); p.rot.visible = d.med && !f && !V3.w; if (f) esc1[p.w.id] = 1; });
+    d.C.mvs.forEach(function (x) { x.g.visible = !(PL.oc3 || {}).m && !esc1[x.w]; });
     d.C.pins.forEach(function (p) { p.b.visible = p.rt.visible = !esc1[p.w] && !(p.w && V3.w); });
     var q = cam.position.clone().sub(o.target), an = Math.atan2(q.z, q.x) + 0.6, s = d.C.sol; s.position.copy(s.target.position).add(new T.Vector3(Math.cos(an) * 0.75, 1.5, Math.sin(an) * 0.75).multiplyScalar(d.C.rr * 1.3)); // a luz vem sempre do lado de quem olha
     var pe = 2 * Math.tan(cam.fov * Math.PI / 360) / (c.clientHeight || 600); d.C.cena.children.forEach(function (x) { if (x.isSprite) x.scale.set(x.userData.px[0] * pe, x.userData.px[1] * pe, 1); });
@@ -782,8 +785,9 @@ function pl3dMonta(g) {
     var hp = PL.novoPin || PL.novoPd ? null : rc.intersectObjects(d.C.pins.filter(function (x) { return x.b.visible; }).map(function (x) { return x.b; }))[0];
     if (hp && ((plAmb(k).pin || {})[hp.object.userData.pin] || {}).tipo === 'nota') { plNota(hp.object.userData.pin); return; }
     if (hp) { PL.sel = ['pin', hp.object.userData.pin]; plDes(); plFotos('pin', hp.object.userData.pin); return; }
-    var V3 = pl3dOc(), vpar = V3.w ? [] : d.C.paredes, alvos = vpar.filter(function (x) { return x.me.visible; }).map(function (x) { return x.me; }); vpar.forEach(function (x) { x.g.children.forEach(function (y) { if (y.visible && (y.userData.ob || y.userData.pt || (y.userData.ab && !PL.novoPin && !PL.novoOb && !PL.novoPd && !PL.refN && !PL.pinta))) alvos.push(y); }); }); alvos = alvos.concat(d.C.obs.filter(function (x) { return x.visible; })); if (d.C.piso && d.C.piso.visible) alvos.push(d.C.piso); if (d.C.teto) { d.C.teto.updateMatrixWorld(); if (d.C.poe === 't') { if (rc.intersectObject(d.C.teto)[0]) alvos = [d.C.teto]; } else if (d.C.teto.visible && (V3.w || V3.p || cam.position.y < d.C.teto.position.y)) alvos.push(d.C.teto); } // olhando de cima o toque atravessa o teto
+    var V3 = pl3dOc(), vpar = V3.w ? [] : d.C.paredes, alvos = vpar.filter(function (x) { return x.me.visible; }).map(function (x) { return x.me; }); vpar.forEach(function (x) { x.g.children.forEach(function (y) { if (y.visible && (y.userData.ob || y.userData.pt || (y.userData.ab && !PL.novoPin && !PL.novoOb && !PL.novoPd && !PL.refN && !PL.pinta))) alvos.push(y); }); }); alvos = alvos.concat(d.C.obs.filter(function (x) { return x.visible && x.parent.visible && !(x.userData.mv && (PL.novoPin || PL.novoOb || PL.novoPd || PL.refN || PL.pinta)); })); if (d.C.piso && d.C.piso.visible) alvos.push(d.C.piso); if (d.C.teto) { d.C.teto.updateMatrixWorld(); if (d.C.poe === 't') { if (rc.intersectObject(d.C.teto)[0]) alvos = [d.C.teto]; } else if (d.C.teto.visible && (V3.w || V3.p || cam.position.y < d.C.teto.position.y)) alvos.push(d.C.teto); } // olhando de cima o toque atravessa o teto
     var hit = rc.intersectObjects(alvos)[0]; if (!hit) return; var w = hit.object.userData.w, pt = hit.point, oid = hit.object.userData.ob;
+    if (hit.object.userData.mv) { var hm = plAmb(k).mv[hit.object.userData.mv]; PL.volta3 = true; ptAbre(hm.w); mvCfg(hit.object.userData.mv); return; }
     if (PL.refN) { if (w) plRefToca(w.id); return; }
     if (PL.novoPd) { plPdNovo(pt.x, -pt.z); return; }
     if (PL.novoOb) { if (PL.novoOb !== '?') { var nt = PL.novoOb; plObNovo(nt, pt.x, -pt.z, w && w.id); if (nt === 'recuo' && w && PL.sel) plDes(); } return; }
