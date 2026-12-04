@@ -1,7 +1,7 @@
 // Studio Mob PWA (02/12 v5): a tela do app inteira fica no aparelho → abre na hora, sem esperar o Google.
 // Casca (index, 3d, ícones) = mostra do cache e atualiza por trás (vale na próxima abertura). lib/ = cache primeiro.
 // Dados (Apps Script) não passam por aqui.
-var CACHE = 'sm-casca-v28', CASCA = ['./', 'index.html', 'central.js', 'push.js', 'dossie.js', 'planta.js', 'pontos.js', 'mao.js', 'modulos.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-32.png', 'icon-badge-96.png', 'icon-mask-512.png', 'icon-apple-180.png', '3d.html', '3d.js',
+var CACHE = 'sm-casca-v29', CASCA = ['./', 'index.html', 'central.js', 'push.js', 'dossie.js', 'planta.js', 'pontos.js', 'mao.js', 'modulos.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-32.png', 'icon-badge-96.png', 'icon-mask-512.png', 'icon-apple-180.png', '3d.html', '3d.js',
   'lib/three.min.js', 'lib/OrbitControls.js', 'lib/jspdf.umd.min.js', 'lib/jsQR.js', 'lib/qrcode.min.js'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CASCA); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {

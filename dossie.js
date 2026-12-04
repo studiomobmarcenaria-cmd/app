@@ -166,18 +166,30 @@ function dsPodeTec() { return dsAdm() || dsTec(); }
 function dossies() {
   DS.volta = null; S.tela = 'dos'; cab('Dossiês', true, false);
   var g = guardado('sm_doss'); if (g) dsLista(g); else $('#app').innerHTML = '<div class="vazio">Carregando…</div>';
-  (g ? ler : chama)('dossies', {}, function (r) { guardar('sm_doss', r.dossies); if (S.tela === 'dos' && JSON.stringify(g) !== JSON.stringify(r.dossies)) dsLista(r.dossies); });
+  (g ? ler : chama)('dossies', {}, function (r) { guardar('sm_doss', r.dossies); var lx = JSON.stringify(DS.lixo || []); DS.lixo = r.lixo || []; if (S.tela === 'dos' && lx !== JSON.stringify(DS.lixo)) dsLista(r.dossies); else if (S.tela === 'dos' && JSON.stringify(g) !== JSON.stringify(r.dossies)) dsLista(r.dossies); });
   dsFilaFotos(dsEnviar);
 }
 function dsLista(l) {
-  $('#app').innerHTML = (temP('dosadm') ? '<button class="bt" id="ds-novo" style="margin-bottom:12px">Novo cliente</button>' : '') + '<div class="barra"><span class="lupa">⌕</span><input id="ds-b" placeholder="Buscar cliente ou OS…" value="' + esc(DS.busca || '') + '"></div><div id="ds-l"></div>';
+  $('#app').innerHTML = (temP('dosadm') ? '<button class="bt" id="ds-novo" style="margin-bottom:12px">Novo cliente</button>' : '') + '<div class="barra"><span class="lupa">⌕</span><input id="ds-b" placeholder="Buscar cliente ou OS…" value="' + esc(DS.busca || '') + '"></div><div id="ds-l"></div>' + (temP('dosadm') && (DS.lixo || []).length ? '<button class="ds-l" id="ds-lx">Clientes removidos (' + DS.lixo.length + ')</button>' : '');
   var des = function () {
     var q = norm2(DS.busca), x = l.filter(function (d) { return !q || norm2(d.nome + ' ' + (d.os.numero || '')).indexOf(q) >= 0; });
     $('#ds-l').innerHTML = x.map(function (d) { return '<div class="cli" data-d="' + esc(d.id) + '"><div class="t"><b>' + esc(d.nome) + '</b><span>' + (d.os.numero ? 'OS ' + esc(d.os.numero) : 'Sem OS') + '</span></div><div class="sit' + (d.lib ? ' on' : '') + '">' + (d.lib ? 'Liberado para produção' : 'Em preparação · desde ' + esc(String(d.criado).slice(0, 10))) + '</div></div>'; }).join('') || '<div class="vazio">Nenhum dossiê.</div>';
     [].forEach.call(document.querySelectorAll('[data-d]'), function (c) { c.onclick = function () { dsAbre(c.dataset.d); }; });
   };
   $('#ds-b').oninput = function () { DS.busca = this.value; des(); }; des();
+  if ($('#ds-lx')) $('#ds-lx').onclick = dsLixo;
   if ($('#ds-novo')) $('#ds-novo').onclick = function () { dsNovo(l); };
+}
+// 03/12 remover e restaurar cliente (servidor só marca; nada é apagado)
+function dsRemover(id, nome) {
+  if (!confirm('Remover o cliente ' + nome + '?\nSome da lista para todos. Dá para restaurar em Clientes removidos.')) return;
+  if (dsFila().some(function (x) { return x.id === id; }) || DS.fotos.some(function (x) { return x.id === id; })) { aviso('Ainda há alterações deste cliente para enviar. Espere "Tudo salvo".', true, 5000); return; }
+  chama('dossieRemover', { id: id, on: true }, function () { guardar('sm_doss', (guardado('sm_doss') || []).filter(function (x) { return x.id !== id; })); try { localStorage.removeItem('sm_dos_' + id); } catch (e) {} DS.id = ''; DS.doc = null; dossies(); aviso('Cliente removido.'); });
+}
+function dsLixo() {
+  S.tela = 'dosn'; cab('Clientes removidos', true, false);
+  $('#app').innerHTML = (DS.lixo || []).map(function (x) { return '<div class="box"><b>' + esc(x.nome) + '</b><div class="info">Removido por ' + esc(x.quem || '') + ' · ' + esc(x.quando || '') + '</div><button class="bt o" data-rs="' + esc(x.id) + '">Restaurar</button></div>'; }).join('') || '<div class="vazio">Nenhum.</div>';
+  dsCada('[data-rs]', function (e) { e.onclick = function () { chama('dossieRemover', { id: e.dataset.rs, on: false }, function (r) { DS.lixo = DS.lixo.filter(function (x) { return x.id !== e.dataset.rs; }); dossies(); aviso(r.solta ? 'Restaurado sem a OS (ela já está em outro dossiê).' : 'Cliente restaurado.', false, 5000); }); }; });
 }
 function norm2(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
 function dsNovo(l) {
@@ -234,15 +246,17 @@ function dsTela() {
   if (DS.fase === 'contato') {
     var c = d.contato || {};
     if (c.tel || c.end) h += '<div class="g2" style="margin-bottom:10px">' + (c.tel ? '<a class="bt o" style="text-align:center;text-decoration:none" href="tel:' + esc(String(c.tel).replace(/[^\d+]/g, '')) + '">Ligar</a>' : '') + (c.end ? '<a class="bt o" style="text-align:center;text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.end) + '">Mapa</a>' : '') + '</div>';
-    h += '<div class="box">' + DS_CONTATO.map(function (f) { return f[2] === 'adm' && !temP('valores') ? '' : dsCampo('contato', f, c[f[0]], temP('dosadm')); }).join('') + '</div><div class="cli-g">Fotos iniciais e referências</div><div class="box">' + dsFotosHtml('', 'ini', temP('dosadm')) + '</div>';
+    h += '<div class="box">' + DS_CONTATO.map(function (f) { return f[2] === 'adm' && !temP('valores') ? '' : dsCampo('contato', f, c[f[0]], temP('dosadm')); }).join('') + '</div><div class="cli-g">Fotos iniciais e referências</div><div class="box">' + dsFotosHtml('', 'ini', temP('dosadm')) + '</div>' + (temP('dosadm') ? '<button class="bt x" id="ds-rm">Remover cliente</button>' : '');
   } else if (DS.fase === 'prop') h += '<div class="box">' + DS_PROP.map(function (f) { return dsCampo('prop', f, (d.prop || {})[f[0]], temP('dosadm')); }).join('') + '</div>';
   else if (DS.fase === 'tec') {
     h += dsVivos(d.amb).sort(function (a, b) { return (d.amb[a].ord || 0) - (d.amb[b].ord || 0); }).map(function (k) {
       var a = d.amb[k], ms = dsVivos(a.med), fi = ms.filter(function (m) { return dsFina(a.med[m]) != null; }).length, al = ms.filter(function (m) { return dsAviso(a.med[m]); }).length;
       var pw = plParedes(k, 'f'), pm = pw.filter(function (w) { return dsFina(w.w) != null; }).length; al += pw.filter(function (w) { return dsAviso(w.w); }).length; ms = ms.concat(pw); fi += pm;
-      return '<div class="cli" data-am="' + esc(k) + '"><div class="t"><b>' + esc(a.nome) + '</b><span>' + (al ? '⚠ ' + al : '') + '</span></div><div class="sit">' + (ms.length ? 'Medida fina ' + fi + ' de ' + ms.length : 'Sem medidas') + ' · ' + dsFotosDe(k).length + ' fotos</div></div>';
+      return '<div class="cli" data-am="' + esc(k) + '"><div class="t"><b>' + esc(a.nome) + '</b><span>' + (al ? '⚠ ' + al : '') + (temP('dosadm') ? ' <button class="ds-l x" style="margin:0;padding:2px 6px" data-az="' + esc(k) + '">Remover</button>' : '') + '</span></div><div class="sit">' + (ms.length ? 'Medida fina ' + fi + ' de ' + ms.length : 'Sem medidas') + ' · ' + dsFotosDe(k).length + ' fotos</div></div>';
     }).join('') || '<div class="vazio" style="padding:24px">Nenhum ambiente ainda.</div>';
     if (dsPodeTec()) h += '<button class="bt o" id="ds-am">+ Ambiente</button>';
+    var rmv = temP('dosadm') ? Object.keys(d.amb || {}).filter(function (k) { return d.amb[k] && d.amb[k].apagado && d.amb[k].nome; }) : [];
+    if (rmv.length) h += '<details><summary>Ambientes removidos · ' + rmv.length + '</summary><div class="box">' + rmv.map(function (k) { return '<div class="ds-it"><b>' + esc(d.amb[k].nome) + '</b><button class="ds-l" data-ar="' + esc(k) + '">Restaurar</button></div>'; }).join('') + '</div></details>';
     h += '<div class="cli-g">Anotações gerais</div>' + dsNotas('');
   } else if (DS.fase === 'check') {
     var pd = dsPodeTec(), ck = d.check || {}, ex = Object.keys(ck).filter(function (k) { return ck[k].nome && !ck[k].apagado; });
@@ -295,14 +309,17 @@ function dsAmb() {
   }).join('') + (pd ? '<button class="ds-l" id="ds-ee">+ Eletrodoméstico</button>' : '') + '</div>';
   h += '<div class="cli-g">Anotações</div>' + dsNotas(k);
   if (temP('dosadm') || dsFotosDe(k, 'ini').length) h += '<div class="cli-g">Fotos iniciais</div><div class="box">' + dsFotosHtml(k, 'ini', temP('dosadm')) + '</div>';
-  h += '<div class="cli-g">Fotos técnicas</div><div class="box">' + dsFotosHtml(k, 'tec', pd) + '</div>' + (temP('dosadm') ? '<button class="bt x" id="ds-ax">Apagar ambiente</button>' : '');
+  h += '<div class="cli-g">Fotos técnicas</div><div class="box">' + dsFotosHtml(k, 'tec', pd) + '</div>' + (temP('dosadm') ? '<button class="bt x" id="ds-ax">Remover ambiente</button>' : '');
   $('#app').innerHTML = h; dsStatus(); dsMinis(); dsLigar();
 }
 function dsCada(s, f) { [].forEach.call(document.querySelectorAll('#app ' + s), f); }
+function dsAmbRm(k) { if (confirm('Remover o ambiente ' + DS.doc.amb[k].nome + '?\nDá para restaurar em Ambientes removidos.')) { dsSet(['amb', k, 'apagado'], true); dsTela(); } }
 function dsLigar() {
   var d = DS.doc, b = ['amb', DS.amb];
   dsCada('[data-fs]', function (e) { e.onclick = function () { DS.fase = e.dataset.fs; dsTela(); window.scrollTo(0, 0); }; });
   dsCada('[data-am]', function (e) { e.onclick = function () { DS.amb = e.dataset.am; dsAmb(); }; });
+  dsCada('[data-az]', function (e) { e.onclick = function (ev) { ev.stopPropagation(); dsAmbRm(e.dataset.az); }; });
+  dsCada('[data-ar]', function (e) { e.onclick = function () { dsSet(['amb', e.dataset.ar, 'apagado'], false); dsTela(); }; });
   dsCada('[data-fv]', function (e) { e.onclick = function () { dsVer(e.dataset.fv); }; });
   dsCada('[data-fn]', function (e) { e.onchange = function () { var q = e.dataset.fn.split('|'); if (e.files.length) dsFotoNova(e.files, { amb: q[0], fase: q[1], cat: 'Geral' }); e.value = ''; }; });
   dsCada('[data-ck2]', function (e) { e.onchange = function () { dsSet(['check', e.dataset.ck2, 'ok'], e.checked); dsTela(); }; });
@@ -321,7 +338,7 @@ function dsLigar() {
   L('#ds-am', function () { var n = prompt('Nome do ambiente (ex.: Cozinha)'); n = n && n.trim().slice(0, 100); if (!n) return; var k = dsId('a'); dsSet(['amb', k, 'nome'], n); if (temP('dosadm')) dsSet(['amb', k, 'ord'], Date.now()); DS.amb = k; dsAmb(); });
   L('#ds-mm', function () { var k = dsId('m'); dsSet(b.concat(['med', k, 'nome']), 'Medida ' + (dsVivos(d.amb[DS.amb].med).length + 1)); dsAmb(); });
   L('#ds-ee', function () { dsSet(b.concat(['ele', dsId('e'), 'nome']), 'Aparelho'); dsAmb(); });
-  L('#ds-ax', function () { if (confirm('Apagar o ambiente ' + d.amb[DS.amb].nome + '?')) { dsSet(b.concat(['apagado']), true); dsTela(); } });
+  L('#ds-ax', function () { dsAmbRm(DS.amb); }); L('#ds-rm', function () { dsRemover(DS.id, (d.contato && d.contato.nome) || ''); });
   L('#ds-dok', function () { var t = $('#ds-dt').value.trim(); if (!t) return; dsSet(['dec', dsId('d'), 't'], t); dsTela(); });
   L('#ds-ci', function () { var n = prompt('Novo item do checklist'); n = n && n.trim().slice(0, 200); if (n) { dsSet(['check', dsId('x'), 'nome'], n); dsTela(); } });
   L('#ds-lib', function () {
