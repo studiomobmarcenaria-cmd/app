@@ -1214,35 +1214,57 @@ function chkLigarPerg() {
     }; });
   });
 }
+// 04/12: um funcionário pode ir em mais de uma OS no dia (+ outra OS); cada linha = 1 item {f, pid, area}
 function chkForm(itens) {
-  var r = CHK.r, md = CHK.modo, mapa = {}, obs = r.obras || []; (itens || []).forEach(function (i) { mapa[i.f] = i; });
+  var r = CHK.r, md = CHK.modo, mapa = {}, obs = r.obras || [];
+  (itens || []).forEach(function (i) { (mapa[i.f] = mapa[i.f] || []).push(i); });
   var opOs = '<option value="">— não trabalhou em obra —</option>' + obs.map(function (o) { return '<option value="' + esc(o.pid) + '">OS ' + esc(o.os.numero || '?') + ' · ' + esc(o.os.cliente || o.projeto) + (o.os.descricao ? ' · ' + esc(o.os.descricao) : '') + '</option>'; }).join('');
+  var linha = function (m) {
+    m = m || {};
+    return '<div class="chk-l" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--bd)" data-pid="' + esc(m.pid || '') + '"><div style="display:flex;gap:6px"><select class="chk-os" style="flex:1;min-width:0">' + opOs + '</select>' +
+      '<button class="bt o chk-x" style="width:auto;padding:0 12px" title="Tirar esta OS">✕</button></div>' +
+      '<div class="g2 chk-ar" style="margin-top:6px"><button class="bt o' + (m.area !== 'montagem' ? ' on' : '') + '" data-a="producao">Fabricação</button><button class="bt o' + (m.area === 'montagem' ? ' on' : '') + '" data-a="montagem">Montagem</button></div></div>';
+  };
   var h = md.m === 'alt' ? '<div class="chk-q az"><b>Como ficou a partir das ' + esc(r.feito.alts[md.i].hora) + '</b></div>' : md.m === 'plano' ? '<div class="chk-q az"><b>Como vai ficar a partir das ' + esc(md.hora) + '</b><div class="info">Na hora chega a notificação para confirmar.</div></div>' : '';
   h += r.erro ? '<div class="info" style="color:#b91c1c">' + esc(r.erro) + '</div>' : '';
   if (!(r.funcs || []).length) h += '<div class="vazio">Nenhum funcionário ativo no ERP.</div>';
   h += (r.funcs || []).map(function (fu, n) {
-    var m = mapa[fu.id] || {};
-    return '<div class="box chk" data-n="' + n + '" style="margin-bottom:8px"><b>' + esc(fu.nome) + '</b>' +
-      '<select class="chk-os" style="margin-top:6px">' + opOs + '</select>' +
-      '<div class="g2 chk-ar" style="margin-top:6px"><button class="bt o' + (m.area !== 'montagem' ? ' on' : '') + '" data-a="producao">Fabricação</button><button class="bt o' + (m.area === 'montagem' ? ' on' : '') + '" data-a="montagem">Montagem</button></div></div>';
+    var ms = (mapa[fu.id] || []).filter(function (m) { return obs.some(function (o) { return o.pid === m.pid; }); });
+    return '<div class="box chk" data-n="' + n + '" style="margin-bottom:8px"><b>' + esc(fu.nome) + '</b><div class="chk-ls">' + (ms.length ? ms : [{}]).map(linha).join('') + '</div>' +
+      '<a class="chk-mais" style="display:inline-block;margin-top:6px;color:var(--az);cursor:pointer">+ outra OS</a></div>';
   }).join('');
   h += '<button class="bt" id="chk-s" style="margin-top:6px">' + (md.m === 'alt' ? 'Confirmar alteração e dar play/pausa' : md.m === 'plano' ? 'Agendar alteração para ' + esc(md.hora) : 'Salvar e dar play/pausa') + '</button>' +
     (md.m === 'dia' ? '' : '<button class="bt o" id="chk-cx" style="margin-top:6px">Cancelar</button>');
   $('#chk-f').innerHTML = h;
-  [].forEach.call(document.querySelectorAll('.chk'), function (el) {
-    var fu = r.funcs[+el.dataset.n], m = mapa[fu.id] || {}, sel = el.querySelector('.chk-os');
-    sel.value = m.pid && obs.some(function (o) { return o.pid === m.pid; }) ? m.pid : '';
-    var ar = function () { el.querySelector('.chk-ar').style.display = sel.value ? '' : 'none'; };
-    sel.onchange = ar; ar();
+  var ligaL = function (el) {
+    var sel = el.querySelector('.chk-os'), box = el.parentNode;
+    if (el.dataset.pid) sel.value = el.dataset.pid;
+    var vis = function () {
+      el.querySelector('.chk-ar').style.display = sel.value ? '' : 'none';
+      var ls = box.querySelectorAll('.chk-l');
+      [].forEach.call(ls, function (x, k) { x.querySelector('.chk-x').style.display = ls.length > 1 ? '' : 'none'; if (!k) x.style.borderTop = 'none'; });
+    };
+    sel.onchange = vis; vis();
+    el.querySelector('.chk-x').onclick = function () { el.parentNode.removeChild(el); var l = box.querySelector('.chk-l'); if (l) l.querySelector('.chk-os').onchange(); };
     [].forEach.call(el.querySelectorAll('[data-a]'), function (b) { b.onclick = function () { [].forEach.call(el.querySelectorAll('[data-a]'), function (x) { x.classList.toggle('on', x === b); }); }; });
+  };
+  [].forEach.call(document.querySelectorAll('.chk'), function (el) {
+    [].forEach.call(el.querySelectorAll('.chk-l'), ligaL);
+    el.querySelector('.chk-mais').onclick = function () {
+      var ls = el.querySelector('.chk-ls'), t = document.createElement('div'); t.innerHTML = linha({}); var nl = t.firstChild;
+      ls.appendChild(nl); ligaL(nl); nl.querySelector('.chk-os').focus();
+    };
   });
   if ($('#chk-cx')) $('#chk-cx').onclick = function () { CHK.modo = { m: 'dia' }; chkForm(r.feito ? r.feito.itens : []); };
   if (md.m !== 'dia') $('#chk-f').scrollIntoView();
   $('#chk-s').onclick = function () {
-    var l = [];
+    var l = [], vis = {};
     [].forEach.call(document.querySelectorAll('.chk'), function (el) {
-      var fu = r.funcs[+el.dataset.n], pid = el.querySelector('.chk-os').value, on = el.querySelector('[data-a].on');
-      if (pid) l.push({ f: fu.id, nome: fu.nome, pid: pid, area: on ? on.dataset.a : 'producao' });
+      var fu = r.funcs[+el.dataset.n];
+      [].forEach.call(el.querySelectorAll('.chk-l'), function (x) {
+        var pid = x.querySelector('.chk-os').value, on = x.querySelector('[data-a].on'), area = on ? on.dataset.a : 'producao', k = fu.id + '|' + pid + '|' + area;
+        if (pid && !vis[k]) { vis[k] = 1; l.push({ f: fu.id, nome: fu.nome, pid: pid, area: area }); }
+      });
     });
     if (md.m === 'plano') return chkEnviar('checklistPerg', { per: md.per, resp: 'sim', hora: md.hora, itens: l });
     if (!confirm(md.m === 'alt' ? 'Confirmar a alteração? Quem saiu da OS/área é pausado; quem entrou dá play.' :
