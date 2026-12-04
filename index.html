@@ -1318,9 +1318,9 @@ function cliDesenhar(c) {
   } else if (a === 'mat') {
     TIPOS.forEach(function (t) {
       var its = (c.lista || []).filter(function (i) { return (i.tipo || 'outro') === t[0]; });
-      if (its.length) h += '<div class="cli-g">' + t[1] + '</div><div class="box" style="padding:2px 14px">' + its.map(function (i) { return '<div class="li"><span>' + esc(i.nome) + '</span><b>' + mm(i.qtd) + ' ' + esc(i.un || 'un') + '</b></div>'; }).join('') + '</div>';
+      if (its.length) h += '<div class="cli-g">' + t[1] + ' · ' + its.length + '</div><div class="box" style="padding:2px 14px">' + its.map(function (i) { var es = i.tipo === 'chapa' && !i.qtd && i.est; return '<div class="li"><span>' + (i.marc ? '✔ ' : '') + esc(i.nome) + (i.obs ? '<small style="display:block;color:var(--cz)">' + esc(i.obs) + '</small>' : '') + '</span><b style="white-space:nowrap">' + (es ? '≈ ' + mm(i.est) : mm(i.qtd)) + ' ' + esc(i.un || 'un') + '</b></div>'; }).join('') + '</div>';
     });
-    if (!h) h = '<div class="vazio">Nenhum item na lista ainda.</div>';
+    if (!h) h = '<div class="vazio">Nenhum item na lista ainda.<br>Abra e salve o projeto no SketchUp (plugin atualizado).</div>'; else h = '<div class="info" style="margin:0 2px 6px">Lista de ' + esc(c.lista_quando || c.atualizado || '') + ' · refeita a cada salvar no SketchUp' + ((c.lista || []).some(function (i) { return i.marc; }) ? ' · ✔ = conferido na Central' : '') + '</div>' + h;
     if ((c.padroes || []).length) h += '<div class="cli-g">Padrões do projeto</div><div class="box" style="padding:2px 14px">' + c.padroes.map(function (p) { return '<div class="li"><span>' + esc(p[0]) + '</span><b>' + esc(p[1]) + '</b></div>'; }).join('') + '</div>';
   } else h = c.p3d && c.p3d.ok ? '<a class="bt" style="display:block;text-align:center;text-decoration:none" href="' + esc(c.p3d.url) + '" target="_blank" onclick="return abrir3d(this.href)">Abrir o 3D</a><div class="info" style="text-align:center">Gerado em ' + esc(c.p3d.data) + '</div>'
     : '<div class="vazio">3D ainda não gerado (salve o projeto no SketchUp).</div>';
