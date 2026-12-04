@@ -771,6 +771,7 @@ function cRecDesenho(k) {
 var F = { img: null, pts: [], fechado: false, orto: null, down: null, drag: null, sel: -1 };
 function fotoHtml() {
   return '<div id="m-foto" style="display:none">' +
+    '<div class="info" style="display:flex;align-items:center;gap:10px;margin:0 0 8px"><span style="font-size:34px;line-height:1;color:#b45309">⇕</span><span><b>Veio em pé:</b> fotografe com o veio da sobra na vertical da tela (de cima para baixo).</span></div>' +
     '<label class="bt c" style="display:block;text-align:center;cursor:pointer">Tirar / escolher foto<input type="file" id="f-arq" accept="image/*" capture="environment" style="display:none"></label>' +
     '<canvas id="f-cv" style="display:none;width:100%;margin-top:8px;touch-action:none;border-radius:12px;border:1px solid var(--bd);background:#000"></canvas>' +
     '<div class="info" id="f-info">Fotografe a sobra de cima, inteira. Depois toque nos cantos em sequência (ou arraste o dedo de um canto ao outro). Toque no 1º ponto (verde) para fechar.</div>' +
@@ -859,6 +860,7 @@ function fDesenhar() {
   if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; }
   var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.drawImage(F.img, 0, 0, W, H);
+  fSetaVeio(g, W, H);
   var ps = F.fechado ? F.orto : F.pts, i;
   g.lineJoin = 'round'; g.lineCap = 'round';
   if (ps.length) {
@@ -874,6 +876,15 @@ function fDesenhar() {
     g.fillStyle = k === F.sel ? '#7c3aed' : '#14304f'; g.beginPath(); if (g.roundRect) g.roundRect(mx - w / 2, my - 11, w, 22, 11); else g.rect(mx - w / 2, my - 11, w, 22); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, mx, my);
   });
+}
+// 04/12 (usuário): seta do veio no meio da foto (veio na vertical da foto = comprimento da sobra)
+function fSetaVeio(g, W, H) {
+  var cx = W / 2, h = Math.min(H * 0.28, 120), y0 = H / 2 - h / 2, y1 = H / 2 + h / 2;
+  g.save(); g.globalAlpha = 0.85; g.strokeStyle = '#f59e0b'; g.fillStyle = '#f59e0b'; g.lineWidth = 5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(cx, y0 + 12); g.lineTo(cx, y1 - 12); g.stroke();
+  [[y0, 1], [y1, -1]].forEach(function (a) { g.beginPath(); g.moveTo(cx, a[0]); g.lineTo(cx - 11, a[0] + a[1] * 18); g.lineTo(cx + 11, a[0] + a[1] * 18); g.closePath(); g.fill(); });
+  g.font = '800 13px Segoe UI, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.6)';
+  g.strokeText('VEIO', cx + 12, H / 2); g.fillText('VEIO', cx + 12, H / 2); g.restore();
 }
 function fMeds() {
   var box = $('#f-meds'); if (!box) return;
@@ -908,13 +919,32 @@ function fUsar() {
     if (vaz.length) { var j = vaz[vaz.length - 1], s = 0; for (i = 0; i < n; i++) if (i !== j && ds[i][ax]) s += ds[i][ax] * L[i]; L[j] = Math.round(-s / ds[j][ax]); }
   });
   for (i = 0; i < n; i++) if (!(L[i] > 0)) { aviso('As medidas não fecham (linha ' + (i + 1) + ' ficaria ' + mm(L[i]) + ' mm). Confira.', true, 5000); return; }
+  // 04/12 (usuário): diferença até 10 mm = ajusta sozinho a linha que mais destoa da foto; acima disso pergunta antes
+  var ajs = [], nega = false;
+  [0, 1].forEach(function (ax) {
+    var s = 0; for (i = 0; i < n; i++) s += ds[i][ax] * L[i];
+    if (nega || Math.abs(s) <= 1) return;
+    var mj = -1, mg = Infinity;
+    for (i = 0; i < n; i++) {
+      if (!ds[i][ax]) continue;
+      var nv = L[i] - s * ds[i][ax], e = px(i) * k; if (nv <= 0) continue;
+      var g = Math.abs(nv - e) / e - Math.abs(L[i] - e) / e; if (g < mg) { mg = g; mj = i; }
+    }
+    if (mj < 0) return;
+    var nv2 = Math.round((L[mj] - s * ds[mj][ax]) * 10) / 10;
+    if (Math.abs(s) > 10 && !confirm('As medidas ' + (ax ? 'verticais' : 'horizontais') + ' não fecham por ' + mm(Math.abs(s)) + ' mm. Ajustar a linha ' + (mj + 1) + ' de ' + mm(L[mj]) + ' para ' + mm(nv2) + ' mm?')) { nega = true; return; }
+    ajs.push('linha ' + (mj + 1) + ' ' + mm(L[mj]) + ' → ' + mm(nv2)); L[mj] = nv2;
+    var inp = document.querySelector('[data-fi="' + mj + '"]'); if (inp) inp.value = String(nv2).replace('.', ',');
+  });
   var sx = 0, sy = 0; for (i = 0; i < n; i++) { sx += ds[i][0] * L[i]; sy += ds[i][1] * L[i]; }
   if (Math.abs(sx) > 1 || Math.abs(sy) > 1) { aviso('As medidas não fecham: sobram ' + mm(Math.abs(sx)) + ' mm na horizontal e ' + mm(Math.abs(sy)) + ' mm na vertical.', true, 6000); return; }
   var pts = [[0, 0]]; for (i = 0; i < n - 1; i++) { var u = pts[pts.length - 1]; pts.push([u[0] + ds[i][0] * L[i], u[1] + ds[i][1] * L[i]]); }
+  // 04/12: veio = vertical da foto → vira o comprimento (x): gira 90° no sentido horário, sem espelhar
+  pts = pts.map(function (p2) { return [p2[1], -p2[0]]; });
   var mx = Math.min.apply(0, pts.map(function (p2) { return p2[0]; })), my = Math.min.apply(0, pts.map(function (p2) { return p2[1]; }));
   D = { pts: pts.map(function (p2) { return [p2[0] - mx, p2[1] - my]; }), dir: [1, 0], fechado: true };
   document.querySelector('[data-modo="lin"]').click();
-  aviso(est ? 'Pronto! Linhas em branco estimadas pela foto: confira o desenho.' : 'Pronto! Confira o desenho e salve.', false, 4000);
+  aviso(ajs.length ? 'Ajustei para fechar: ' + ajs.join(' · ') + '. Confira.' : est ? 'Pronto! Linhas em branco estimadas pela foto: confira o desenho.' : 'Pronto! Confira o desenho e salve.', !!ajs.length, 6000);
 }
 function dLinha() {
   if (D.fechado) { aviso('Formato fechado. ↶ para mexer.', true); return; }
@@ -1325,7 +1355,44 @@ function planoHtml(p) {
   var lk = function (f, t) { return '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + ic('doc') + '<b style="font-weight:600">' + t + '</b><small>' + esc(f.data) + '</small></a>'; };
   return '<div class="pl">' + (fs.length ? lk(fs[0], 'Plano ' + esc(p.num)) : '<b style="font-weight:600">Plano ' + esc(p.num) + '</b><div class="info">PDF ainda não salvo.</div>') +
     '<div class="info">' + p.n_chapas + (p.n_chapas == 1 ? ' chapa' : ' chapas') + ' · ' + p.n_pecas + (p.n_pecas == 1 ? ' peça' : ' peças') + (p.cortadas ? ' · ' + p.cortadas + (p.cortadas == 1 ? ' cortada' : ' cortadas') : '') + '</div>' +
-    (fs.length > 1 ? '<details><summary>Ver anteriores (' + (fs.length - 1) + ')</summary>' + fs.slice(1).map(function (f) { return '<div class="pl">' + lk(f, 'PDF anterior') + '</div>'; }).join('') + '</details>' : '') + '</div>';
+    (fs.length > 1 ? '<details><summary>Ver anteriores (' + (fs.length - 1) + ')</summary>' + fs.slice(1).map(function (f) { return '<div class="pl">' + lk(f, 'PDF anterior') + '</div>'; }).join('') + '</details>' : '') +
+    ((p.l_travadas || []).length ? '<button class="bt" style="margin-top:6px" data-verch="' + esc(p.num) + '">Ver chapas' + (temP('corte') ? ' · marcar cortada' : '') + '</button>' : '') + '</div>';
+}
+// 04/12: chapas do plano (desenho) + operador marca cortada / abre as etiquetas da chapa
+function verChapas(pid, num) {
+  chama('planoVer', { pid: pid, num: num }, function (r) {
+    var o = r.plano, ov = document.getElementById('vch') || document.body.appendChild(document.createElement('div'));
+    ov.id = 'vch'; ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:var(--fundo,#f4f6f8);overflow:auto;padding:12px 12px 40px';
+    var etq = function (i) { return o.etq_n.indexOf(i) >= 0; };
+    ov.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><button class="bt c" id="vch-x" style="width:auto">← Voltar</button><b style="flex:1">' + esc(o.num) + ' · ' + esc(o.material) + ' ' + mm(o.esp_mm) + ' mm</b>' +
+      (o.tem_etq ? '<button class="bt" style="width:auto" data-etq="tudo">🏷 Todas</button>' : '') + '</div>' +
+      o.chapas.map(function (c) {
+        var st = c.cortada ? '<b style="color:#15803d">✔ cortada</b>' : c.pedido ? '<b style="color:#b45309">⏳ enviado (' + esc(c.pedido.quem || '') + '), aguardando o SketchUp</b>' : c.travada ? '🔒 travada · esperando corte' : '🔓 não travada';
+        var fs = Math.max(c.comp, c.larg) / 40;
+        var sv = '<svg viewBox="-10 -10 ' + (c.comp + 20) + ' ' + (c.larg + 20) + '" style="width:100%;background:#fff;border-radius:6px" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif">' +
+          '<rect x="0" y="0" width="' + c.comp + '" height="' + c.larg + '" fill="' + (c.cortada ? '#e5e7eb' : '#f8fafc') + '" stroke="#475569" stroke-width="' + fs / 4 + '"/>' +
+          c.sobras.map(function (s) { return '<rect x="' + s.x + '" y="' + s.y + '" width="' + s.w + '" height="' + s.h + '" fill="#ecfdf5" stroke="#16a34a" stroke-dasharray="' + fs / 2 + '" stroke-width="' + fs / 6 + '"/>' + (s.num ? '<text x="' + (s.x + s.w / 2) + '" y="' + (s.y + s.h / 2) + '" font-size="' + fs * 1.2 + '" text-anchor="middle" dominant-baseline="central" fill="#15803d">♻ ' + n4(s.num) + '</text>' : ''); }).join('') +
+          c.itens.map(function (it) { var z = Math.max(Math.min(it.w, it.h) / 2.2, fs * 0.5); z = Math.min(z, fs * 2); return '<rect x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h + '" fill="' + esc(it.cor || '#ddd') + '" stroke="#334155" stroke-width="' + fs / 8 + '"/><text x="' + (it.x + it.w / 2) + '" y="' + (it.y + it.h / 2) + '" font-size="' + z + '" text-anchor="middle" dominant-baseline="central" font-weight="700" fill="#0f172a"' + (it.h > it.w * 1.5 ? ' transform="rotate(-90 ' + (it.x + it.w / 2) + ' ' + (it.y + it.h / 2) + ')"' : '') + '>' + esc(it.n) + '</text>'; }).join('') + '</svg>';
+        return '<div class="box" style="padding:10px 12px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><b>Chapa ' + (c.i + 1) + (c.qtd > 1 ? ' (× ' + c.qtd + ')' : '') + '</b><small>' + c.comp + ' × ' + c.larg + (c.sobra_num ? ' · sobra ' + n4(c.sobra_num) : '') + ' · ' + c.itens.length + ' peças</small></div>' +
+          '<div style="margin:4px 0">' + st + (c.erro ? '<div style="color:#b91c1c">' + esc(c.erro) + '</div>' : '') + '</div>' + sv +
+          '<div class="acoes" style="margin-top:8px">' + (o.pode_cortar && c.travada && !c.cortada && !c.pedido ? '<button class="bt" data-cortar="' + c.i + '">✂ Marcar cortada</button>' : '') +
+          (etq(c.i) ? '<button class="bt c" data-etq="' + c.i + '">🏷 Etiquetas</button>' : '') + '</div></div>';
+      }).join('');
+    $('#vch-x').onclick = function () { ov.remove(); };
+    [].forEach.call(ov.querySelectorAll('[data-cortar]'), function (b) {
+      b.onclick = function () {
+        var i = +b.dataset.cortar;
+        if (!confirm('Chapa ' + (i + 1) + ' do ' + o.num + ' foi CORTADA na máquina?\n\nAs sobras dela entram no estoque quando o SketchUp receber.')) return;
+        chama('corteMarcar', { pid: pid, num: num, idx: i }, function () { aviso('Enviado'); verChapas(pid, num); });
+      };
+    });
+    [].forEach.call(ov.querySelectorAll('[data-etq]'), function (b) {
+      b.onclick = function () {
+        var w = window.open('', '_blank');
+        chama('planoEtqUrl', { pid: pid, num: num, i: b.dataset.etq === 'tudo' ? null : +b.dataset.etq }, function (x) { if (w) w.location = x.url; else location.href = x.url; });
+      };
+    });
+  });
 }
 function cliDesenhar(c) {
   S.cli = c;
@@ -1350,6 +1417,7 @@ function cliDesenhar(c) {
     '<div class="abas">' + abas.map(function (x) { return '<button data-a="' + x[0] + '" class="' + (a === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + h;
   [].forEach.call(document.querySelectorAll('.abas button'), function (b) { b.onclick = function () { if (b.dataset.a === 'dos') { dsDaOs(c); return; } S.aba = b.dataset.a; cliDesenhar(c); }; });
   if (pm) pm.ligar($('#app'));
+  if (a === 'cortes') [].forEach.call(document.querySelectorAll('[data-verch]'), function (b) { b.onclick = function () { verChapas(c.pid, b.dataset.verch); }; }); // 04/12
   if (a === 'etapas') ligarEtapas(c);
 }
 function ligarEtapas(c) {

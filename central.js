@@ -2,7 +2,7 @@
 var CEN = { d: null, aba: 'ped', sel: {}, etq: null, todas: false, q: '', volta: null };
 window.CEN = CEN;
 function cenPend() { return CEN.d ? { s: CEN.d.sols.filter(function (s) { return s.estado === 'pendente'; }), u: CEN.d.usuarios.filter(function (u) { return u.estado === 'pendente'; }) } : { s: [], u: [] }; }
-function cenBadge() { var p = cenPend(), n = p.s.length + p.u.length, b = $('#nav-n'); b.textContent = n; b.style.display = n ? '' : 'none'; }
+function cenBadge() { var p = cenPend(), n = p.s.length + p.u.length + ((CEN.d && CEN.d.etqPlanos) || []).length, b = $('#nav-n'); b.textContent = n; b.style.display = n ? '' : 'none'; }
 function cenLer() { // atualiza quieto (contador da barra)
   if (!temCen() || !S.tok) return;
   var t = S.tok;
@@ -19,7 +19,7 @@ function central() {
 function cenRec() { chama('central', {}, function (r) { CEN.d = r; cenBadge(); if (S.tela === 'central') cenDes(); }); }
 function cenEstoque(ok) { chama('listar', {}, function (r) { S.lista = r.sobras || []; try { localStorage.setItem('sm_lista', JSON.stringify(S.lista)); } catch (e) {} if (S.tela === 'central' && ok) ok(); }); }
 function cenDes() {
-  var p = cenPend(), ab = [['ped', 'Pedidos', p.s.length], ['pes', 'Pessoas', p.u.length], ['est', 'Estoque', 0], ['etq', 'Etiquetas', 0], ['cfg', 'Config.', 0], ['car', 'Cargos', 0]].filter(function (a) { return a[0] === 'car' ? CEN.d.cargos && CEN.d.cargos.muda : temP({ ped: 'pedidos', pes: 'pessoas' }[a[0]] || 'central'); });
+  var p = cenPend(), ab = [['ped', 'Pedidos', p.s.length], ['pes', 'Pessoas', p.u.length], ['est', 'Estoque', 0], ['etq', 'Etiquetas', (CEN.d.etqPlanos || []).length], ['cfg', 'Config.', 0], ['car', 'Cargos', 0]].filter(function (a) { return a[0] === 'car' ? CEN.d.cargos && CEN.d.cargos.muda : temP({ ped: 'pedidos', pes: 'pessoas' }[a[0]] || 'central'); });
   if (!ab.length) return; if (!ab.some(function (a) { return a[0] === CEN.aba; })) CEN.aba = ab[0][0];
   var h = '<div class="abas" style="overflow-x:auto">' + ab.map(function (a) { return '<button data-ca="' + a[0] + '" class="' + (CEN.aba === a[0] ? 'on' : '') + '">' + a[1] + (a[2] ? '<em>' + a[2] + '</em>' : '') + '</button>'; }).join('') + '</div><div id="cen"></div>';
   if (!puLigado()) h = '<div class="box" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span style="flex:1">Receba os pedidos como notificação.</span><button class="bt" id="ce-pu" style="width:auto;padding:9px 14px">Ativar</button></div>' + h;
@@ -101,12 +101,28 @@ function cenEtq(el) {
     chama('central', { etq: 1 }, function (r) { CEN.etq = r.etq || []; CEN.d = r; cenBadge(); CEN.sel = {}; CEN.etq.forEach(function (s) { CEN.sel[s.id] = 1; }); if (S.tela === 'central' && CEN.aba === 'etq') cenDes(); });
     return;
   }
+  // 04/12: etiquetas das PEÇAS dos planos de corte (PDF gerado ao exportar o DXF)
+  var ep = CEN.todas ? [] : (CEN.d.etqPlanos || []);
+  var hp = ep.length ? '<div class="cli-g">Planos de corte · etiquetas das peças</div><div class="box" style="padding:6px 12px">' + ep.map(function (e) {
+    return '<div style="padding:6px 0;border-bottom:1px solid #eee"><b>' + esc(e.num) + '</b> · ' + esc(e.cliente || e.projeto || '') + ' · ' + esc(e.material) + ' ' + mm(e.esp) + ' mm · ' + e.n + ' peças' +
+      '<div class="acoes" style="flex-wrap:wrap"><button class="bt" data-ep="' + esc(e.arq) + '" data-ei="">Imprimir tudo</button>' +
+      e.chapas.map(function (c) { return '<button class="bt c" style="width:auto" data-ep="' + esc(e.arq) + '" data-ei="' + c.i + '">Chapa ' + c.bins[0] + (c.bins.length > 1 ? '–' + c.bins[c.bins.length - 1] : '') + '</button>'; }).join('') +
+      '<button class="bt c" data-epok="' + esc(e.arq) + '">Já impressas</button></div></div>';
+  }).join('') + '</div><div class="cli-g">Sobras</div>' : '';
   var q = CEN.q.toLowerCase().trim(), l = CEN.todas ? S.lista.filter(function (s) { return s.status === 'disponivel' && (!q || [s.id, nome(s), matEsp(s), s.comp + 'x' + s.larg, s.cliente, s.projeto].join(' ').toLowerCase().indexOf(q) >= 0); }) : CEN.etq;
-  el.innerHTML = '<div class="seg"><button data-t="0" class="' + (CEN.todas ? '' : 'on') + '">Por imprimir</button><button data-t="1" class="' + (CEN.todas ? 'on' : '') + '">Todas</button></div>' +
+  el.innerHTML = '<div class="seg"><button data-t="0" class="' + (CEN.todas ? '' : 'on') + '">Por imprimir</button><button data-t="1" class="' + (CEN.todas ? 'on' : '') + '">Todas</button></div>' + hp +
     (CEN.todas ? '<input id="ce-q" placeholder="Buscar nº, medida, material…" value="' + esc(CEN.q) + '" style="margin:8px 0">' : '') +
     (l.length ? '<div class="box" style="padding:2px 14px"><label class="li" style="margin:0;text-align:left"><span><input type="checkbox" id="ce-t" style="width:auto"> Marcar todas</span></label>' + l.map(function (s) { return '<label class="li" style="margin:0"><span><input type="checkbox" style="width:auto" data-id="' + esc(s.id) + '"' + (CEN.sel[s.id] ? ' checked' : '') + '> <b>' + esc(nome(s)) + '</b> · ' + esc(matEsp(s)) + (s.cel_quem ? ' · ' + esc(s.cel_acao + ' por ' + s.cel_quem) : '') + '</span><b>' + mm(s.comp) + ' × ' + mm(s.larg) + '</b></label>'; }).join('') + '</div>' : '<div class="vazio">Nenhuma etiqueta.</div>') +
     '<div class="acoes"><button class="bt" id="ce-i">Imprimir marcadas</button>' + (CEN.todas ? '' : '<button class="bt c" id="ce-ok">Já imprimi</button>') + '</div>';
   var marc = function () { return l.filter(function (s) { return CEN.sel[s.id]; }); };
+  var epDe = function (arq) { return ep.filter(function (e) { return e.arq === arq; })[0]; };
+  [].forEach.call(el.querySelectorAll('[data-ep]'), function (b) { b.onclick = function () {
+    var e = epDe(b.dataset.ep), w = window.open('', '_blank');
+    chama('planoEtqUrl', { pid: e.pid, num: e.num, i: b.dataset.ei === '' ? null : +b.dataset.ei }, function (x) { if (w) w.location = x.url; else location.href = x.url; });
+  }; });
+  [].forEach.call(el.querySelectorAll('[data-epok]'), function (b) { b.onclick = function () {
+    if (confirm('Etiquetas deste plano já impressas? Saem desta lista.')) chama('etqPlanoFeita', { arq: b.dataset.epok }, function () { CEN.etq = null; cenRec(); });
+  }; });
   [].forEach.call(el.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { CEN.todas = b.dataset.t === '1'; CEN.sel = {}; if (!CEN.todas && CEN.etq) CEN.etq.forEach(function (s) { CEN.sel[s.id] = 1; }); cenDes(); }; });
   [].forEach.call(el.querySelectorAll('[data-id]'), function (c) { c.onchange = function () { if (c.checked) CEN.sel[c.dataset.id] = 1; else delete CEN.sel[c.dataset.id]; }; });
   if ($('#ce-t')) $('#ce-t').onchange = function (e) { l.forEach(function (s) { if (e.target.checked) CEN.sel[s.id] = 1; else delete CEN.sel[s.id]; }); cenDes(); };
