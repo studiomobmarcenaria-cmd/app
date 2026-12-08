@@ -1393,6 +1393,14 @@ function zoomTela(svg, titulo) {
   z.querySelector('#zt-x').onclick = function () { z.remove(); };
 }
 // 04/12: chapas do plano (desenho) + operador marca cortada / abre as etiquetas da chapa
+// 08/12 (usuário): ponto ZERO da máquina no plano (igual à tela do SketchUp: L vermelho + ponto + "ZERO")
+function zeroSvg(c, fs) {
+  if (c.zx == null) return '';
+  var x = c.zx, y = c.zy, sx = x > 0 ? -1 : 1, sy = y > 0 ? -1 : 1, z = fs * 4;
+  return '<g pointer-events="none"><path d="M' + (x + sx * z) + ',' + y + 'H' + x + 'V' + (y + sy * z) + '" fill="none" stroke="#dc2626" stroke-width="' + fs / 2.5 + '" stroke-linecap="round"/>' +
+    '<circle cx="' + x + '" cy="' + y + '" r="' + fs / 1.6 + '" fill="#dc2626" stroke="#fff" stroke-width="' + fs / 6 + '"/>' +
+    '<text x="' + (x + sx * fs) + '" y="' + (y + sy * fs + (sy > 0 ? fs * 1.3 : 0)) + '" font-size="' + fs * 1.5 + '" font-weight="700" fill="#dc2626" text-anchor="' + (sx > 0 ? 'start' : 'end') + '">ZERO</text></g>';
+}
 function verChapas(pid, num) {
   chama('planoVer', { pid: pid, num: num }, function (r) {
     var o = r.plano, ov = document.getElementById('vch') || document.body.appendChild(document.createElement('div'));
@@ -1406,7 +1414,7 @@ function verChapas(pid, num) {
         var sv = '<svg viewBox="-10 -10 ' + (c.comp + 20) + ' ' + (c.larg + 20) + '" style="width:100%;background:#fff;border-radius:6px" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif">' +
           '<rect x="0" y="0" width="' + c.comp + '" height="' + c.larg + '" fill="' + (c.cortada ? '#e5e7eb' : '#f8fafc') + '" stroke="#475569" stroke-width="' + fs / 4 + '"/>' +
           c.sobras.map(function (s) { return '<rect x="' + s.x + '" y="' + s.y + '" width="' + s.w + '" height="' + s.h + '" fill="#ecfdf5" stroke="#16a34a" stroke-dasharray="' + fs / 2 + '" stroke-width="' + fs / 6 + '"/>' + (s.num ? '<text x="' + (s.x + s.w / 2) + '" y="' + (s.y + s.h / 2) + '" font-size="' + fs * 1.2 + '" text-anchor="middle" dominant-baseline="central" fill="#15803d">♻ ' + n4(s.num) + '</text>' : ''); }).join('') +
-          c.itens.map(function (it) { var z = Math.max(Math.min(it.w, it.h) / 2.2, fs * 0.5); z = Math.min(z, fs * 2); return '<rect x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h + '" fill="' + esc(it.cor || '#ddd') + '" stroke="#334155" stroke-width="' + fs / 8 + '"/><text x="' + (it.x + it.w / 2) + '" y="' + (it.y + it.h / 2) + '" font-size="' + z + '" text-anchor="middle" dominant-baseline="central" font-weight="700" fill="#0f172a"' + (it.h > it.w * 1.5 ? ' transform="rotate(-90 ' + (it.x + it.w / 2) + ' ' + (it.y + it.h / 2) + ')"' : '') + '>' + esc(it.n) + '</text>'; }).join('') + '</svg>';
+          c.itens.map(function (it) { var z = Math.max(Math.min(it.w, it.h) / 2.2, fs * 0.5); z = Math.min(z, fs * 2); return '<rect x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h + '" fill="' + esc(it.cor || '#ddd') + '" stroke="#334155" stroke-width="' + fs / 8 + '"/><text x="' + (it.x + it.w / 2) + '" y="' + (it.y + it.h / 2) + '" font-size="' + z + '" text-anchor="middle" dominant-baseline="central" font-weight="700" fill="#0f172a"' + (it.h > it.w * 1.5 ? ' transform="rotate(-90 ' + (it.x + it.w / 2) + ' ' + (it.y + it.h / 2) + ')"' : '') + '>' + esc(it.n) + '</text>'; }).join('') + zeroSvg(c, fs) + '</svg>';
         return '<div class="box" style="padding:10px 12px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><b>Chapa ' + (c.i + 1) + (c.qtd > 1 ? ' (× ' + c.qtd + ')' : '') + '</b><small>' + c.comp + ' × ' + c.larg + (c.sobra_num ? ' · sobra ' + n4(c.sobra_num) : '') + ' · ' + c.itens.length + ' peças</small></div>' +
           '<div style="margin:4px 0">' + st + (c.erro ? '<div style="color:#b91c1c">' + esc(c.erro) + '</div>' : '') + '</div>' +
           '<div data-zoom="' + c.i + '" style="cursor:zoom-in;position:relative">' + sv + '<small style="position:absolute;right:6px;bottom:6px;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px">🔍 toque para ampliar</small></div>' +
