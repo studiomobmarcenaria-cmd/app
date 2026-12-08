@@ -1358,6 +1358,40 @@ function planoHtml(p) {
     (fs.length > 1 ? '<details><summary>Ver anteriores (' + (fs.length - 1) + ')</summary>' + fs.slice(1).map(function (f) { return '<div class="pl">' + lk(f, 'PDF anterior') + '</div>'; }).join('') + '</details>' : '') +
     ((p.l_travadas || []).length ? '<button class="bt" style="margin-top:6px" data-verch="' + esc(p.num) + '">Ver chapas' + (temP('corte') ? ' · marcar cortada' : '') + '</button>' : '') + '</div>';
 }
+// 08/12: desenho em tela cheia com zoom: pinça (2 dedos) ou roda do mouse, arrastar com 1 dedo, 2 toques = volta
+function zoomTela(svg, titulo) {
+  var z = document.createElement('div');
+  z.style.cssText = 'position:fixed;inset:0;z-index:80;background:#fff;display:flex;flex-direction:column;touch-action:none';
+  z.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #e2e8f0"><button class="bt c" style="width:auto" id="zt-x">← Voltar</button><b style="flex:1">' + esc(titulo) + '</b><button class="bt c" style="width:auto" id="zt-r">↺</button></div>' +
+    '<div id="zt-a" style="flex:1;overflow:hidden;position:relative;touch-action:none"><div id="zt-c" style="position:absolute;left:0;top:0;transform-origin:0 0;width:100%">' + svg + '</div></div>';
+  document.body.appendChild(z);
+  var a = z.querySelector('#zt-a'), c = z.querySelector('#zt-c'), s = 1, tx = 0, ty = 0, pts = {}, ini = null, ult = 0;
+  var sv = c.querySelector('svg'); sv.style.width = '100%'; sv.style.height = 'auto';
+  var aplica = function () { c.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')'; };
+  var centra = function () { s = 1; tx = 0; ty = Math.max(0, (a.clientHeight - c.offsetHeight) / 2); aplica(); };
+  var zoomEm = function (f, px, py) { var ns = Math.min(12, Math.max(1, s * f)); f = ns / s; tx = px - (px - tx) * f; ty = py - (py - ty) * f; s = ns; aplica(); };
+  var rel = function (e) { var r = a.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  centra();
+  a.addEventListener('wheel', function (e) { e.preventDefault(); var p = rel(e); zoomEm(e.deltaY < 0 ? 1.2 : 1 / 1.2, p[0], p[1]); }, { passive: false });
+  a.addEventListener('pointerdown', function (e) {
+    a.setPointerCapture(e.pointerId); pts[e.pointerId] = rel(e);
+    var ks = Object.keys(pts);
+    if (ks.length === 1) { var t = Date.now(); if (t - ult < 300) centra(); ult = t; }
+    ini = ks.length === 2 ? { d: Math.hypot(pts[ks[0]][0] - pts[ks[1]][0], pts[ks[0]][1] - pts[ks[1]][1]) } : null;
+  });
+  a.addEventListener('pointermove', function (e) {
+    if (!pts[e.pointerId]) return;
+    var p = rel(e), ant = pts[e.pointerId], ks = Object.keys(pts);
+    if (ks.length === 1) { tx += p[0] - ant[0]; ty += p[1] - ant[1]; pts[e.pointerId] = p; aplica(); return; }
+    pts[e.pointerId] = p;
+    var q = pts[ks[0]], r = pts[ks[1]], d = Math.hypot(q[0] - r[0], q[1] - r[1]);
+    if (ini && ini.d > 0) { zoomEm(d / ini.d, (q[0] + r[0]) / 2, (q[1] + r[1]) / 2); ini.d = d; }
+  });
+  var solta = function (e) { delete pts[e.pointerId]; ini = null; };
+  a.addEventListener('pointerup', solta); a.addEventListener('pointercancel', solta);
+  z.querySelector('#zt-r').onclick = centra;
+  z.querySelector('#zt-x').onclick = function () { z.remove(); };
+}
 // 04/12: chapas do plano (desenho) + operador marca cortada / abre as etiquetas da chapa
 function verChapas(pid, num) {
   chama('planoVer', { pid: pid, num: num }, function (r) {
@@ -1374,11 +1408,16 @@ function verChapas(pid, num) {
           c.sobras.map(function (s) { return '<rect x="' + s.x + '" y="' + s.y + '" width="' + s.w + '" height="' + s.h + '" fill="#ecfdf5" stroke="#16a34a" stroke-dasharray="' + fs / 2 + '" stroke-width="' + fs / 6 + '"/>' + (s.num ? '<text x="' + (s.x + s.w / 2) + '" y="' + (s.y + s.h / 2) + '" font-size="' + fs * 1.2 + '" text-anchor="middle" dominant-baseline="central" fill="#15803d">♻ ' + n4(s.num) + '</text>' : ''); }).join('') +
           c.itens.map(function (it) { var z = Math.max(Math.min(it.w, it.h) / 2.2, fs * 0.5); z = Math.min(z, fs * 2); return '<rect x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h + '" fill="' + esc(it.cor || '#ddd') + '" stroke="#334155" stroke-width="' + fs / 8 + '"/><text x="' + (it.x + it.w / 2) + '" y="' + (it.y + it.h / 2) + '" font-size="' + z + '" text-anchor="middle" dominant-baseline="central" font-weight="700" fill="#0f172a"' + (it.h > it.w * 1.5 ? ' transform="rotate(-90 ' + (it.x + it.w / 2) + ' ' + (it.y + it.h / 2) + ')"' : '') + '>' + esc(it.n) + '</text>'; }).join('') + '</svg>';
         return '<div class="box" style="padding:10px 12px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><b>Chapa ' + (c.i + 1) + (c.qtd > 1 ? ' (× ' + c.qtd + ')' : '') + '</b><small>' + c.comp + ' × ' + c.larg + (c.sobra_num ? ' · sobra ' + n4(c.sobra_num) : '') + ' · ' + c.itens.length + ' peças</small></div>' +
-          '<div style="margin:4px 0">' + st + (c.erro ? '<div style="color:#b91c1c">' + esc(c.erro) + '</div>' : '') + '</div>' + sv +
+          '<div style="margin:4px 0">' + st + (c.erro ? '<div style="color:#b91c1c">' + esc(c.erro) + '</div>' : '') + '</div>' +
+          '<div data-zoom="' + c.i + '" style="cursor:zoom-in;position:relative">' + sv + '<small style="position:absolute;right:6px;bottom:6px;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px">🔍 toque para ampliar</small></div>' +
           '<div class="acoes" style="margin-top:8px">' + (o.pode_cortar && c.travada && !c.cortada && !c.pedido ? '<button class="bt" data-cortar="' + c.i + '">✂ Marcar cortada</button>' : '') +
           (etq(c.i) ? '<button class="bt c" data-etq="' + c.i + '">🏷 Etiquetas</button>' : '') + '</div></div>';
       }).join('');
     $('#vch-x').onclick = function () { ov.remove(); };
+    // 08/12 (usuário): toque na chapa = tela cheia com zoom (pinça/roda) e arrastar
+    [].forEach.call(ov.querySelectorAll('[data-zoom]'), function (d) {
+      d.onclick = function () { zoomTela(d.querySelector('svg').outerHTML, 'Chapa ' + (+d.dataset.zoom + 1) + ' · ' + o.num); };
+    });
     [].forEach.call(ov.querySelectorAll('[data-cortar]'), function (b) {
       b.onclick = function () {
         var i = +b.dataset.cortar;
