@@ -1433,6 +1433,49 @@ function verChapas(pid, num) {
     });
   });
 }
+// 08/12: perfis (puxador perfil, tubo cabideiro, trilhos): lista de medidas do plugin; o plano das barras é
+// calculado aqui (maior primeiro, cabe na 1ª barra com espaço). Barra/serra editáveis (guardadas no aparelho).
+function perfCfg(pf) { var k = 'perf:' + pf.material, v = {}; try { v = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) {} return { barra: +v.barra || pf.barra || 3000, serra: v.serra != null ? +v.serra : (pf.serra != null ? pf.serra : 3), refilo: v.refilo != null ? +v.refilo : (pf.refilo || 0) }; }
+function perfPlano(pf, cf) {
+  var ps = [], bs = [], fora = [];
+  (pf.pecas || []).forEach(function (p, i) { for (var k = 0; k < p.qtd; k++) ps.push({ nome: p.nome, comp: +p.comp, n: i + 1 }); });
+  ps.sort(function (a, b) { return b.comp - a.comp; });
+  ps.forEach(function (p) {
+    if (cf.refilo + p.comp > cf.barra + 0.01) { fora.push(p); return; }
+    var b = bs.filter(function (b) { return b.x + p.comp <= cf.barra + 0.01; })[0];
+    if (!b) bs.push(b = { x: cf.refilo, itens: [] });
+    b.itens.push({ nome: p.nome, comp: p.comp, n: p.n, x: b.x }); b.x += p.comp + cf.serra;
+  });
+  var gr = [];
+  bs.forEach(function (b) { var ch = b.itens.map(function (i) { return i.n + ':' + i.comp; }).join('|'), g = gr.filter(function (x) { return x.ch === ch; })[0]; if (g) g.qtd++; else gr.push({ ch: ch, qtd: 1, itens: b.itens, sobra: Math.max(0, cf.barra - b.x + cf.serra) }); });
+  return { barras: gr, n: bs.length, fora: fora };
+}
+function perfSvg(b, cf) {
+  var H = Math.round(cf.barra / 12), f = cf.barra / 60;
+  return '<svg viewBox="-10 -10 ' + (cf.barra + 20) + ' ' + (H + 20) + '" style="width:100%;background:#fff;border-radius:6px" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif">' +
+    '<rect x="0" y="0" width="' + cf.barra + '" height="' + H + '" fill="#ecfdf5" stroke="#475569" stroke-width="' + f / 6 + '"/>' +
+    b.itens.map(function (i) { var t = Math.min(H * 0.42, i.comp / 4); return '<rect x="' + i.x + '" y="0" width="' + i.comp + '" height="' + H + '" fill="#dbeafe" stroke="#1e3a8a" stroke-width="' + f / 8 + '"/><text x="' + (i.x + i.comp / 2) + '" y="' + H * 0.4 + '" font-size="' + t + '" text-anchor="middle" dominant-baseline="central" font-weight="700" fill="#0f172a">' + mm(i.comp) + '</text><text x="' + (i.x + i.comp / 2) + '" y="' + H * 0.78 + '" font-size="' + t * 0.6 + '" text-anchor="middle" dominant-baseline="central" fill="#334155">' + i.n + '</text>'; }).join('') +
+    (b.sobra > 1 ? '<text x="' + (cf.barra - b.sobra / 2) + '" y="' + H / 2 + '" font-size="' + Math.min(H * 0.35, b.sobra / 4) + '" text-anchor="middle" dominant-baseline="central" fill="#15803d">' + mm(b.sobra) + '</text>' : '') + '</svg>';
+}
+function perfisHtml(c) {
+  var ls = c.perfis || [];
+  if (!ls.length) return '';
+  return '<div class="cli-g">Perfis · puxadores, tubos, trilhos</div>' + ls.map(function (pf, k) {
+    var cf = perfCfg(pf), pl = perfPlano(pf, cf), tot = (pf.pecas || []).reduce(function (s, p) { return s + p.qtd * p.comp; }, 0);
+    return '<details class="box" style="padding:8px 12px;margin-bottom:8px"' + (S.perfAb === k ? ' open' : '') + ' data-perf="' + k + '"><summary><b>' + esc(pf.material) + '</b> <small>' + (pf.larg ? esc(pf.larg) + ' · ' : '') + pl.n + (pl.n == 1 ? ' barra' : ' barras') + ' de ' + mm(cf.barra) + ' · ' + mm(tot / 1000) + ' m</small></summary>' +
+      '<div style="margin:6px 0 2px"><b style="font-weight:600">Medidas</b></div>' + (pf.pecas || []).map(function (p, i) { return '<div class="li"><span><b>' + (i + 1) + '</b> · ' + esc(p.nome) + ((p.mods || []).length ? '<small style="display:block;color:var(--cz)">' + esc(p.mods.join(', ')) + '</small>' : '') + '</span><b style="white-space:nowrap">' + p.qtd + ' × ' + mm(p.comp) + ' mm</b></div>'; }).join('') +
+      '<div style="margin:10px 0 4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-weight:600;flex:1">Plano de corte</b><label><small>Barra</small> <input type="number" data-pc="barra" data-k="' + k + '" value="' + cf.barra + '" style="width:72px"></label><label><small>Serra</small> <input type="number" data-pc="serra" data-k="' + k + '" value="' + cf.serra + '" style="width:52px"></label></div>' +
+      (pl.fora.length ? '<div style="color:#b91c1c">Maior que a barra: ' + pl.fora.map(function (p) { return esc(p.nome) + ' ' + mm(p.comp); }).join(', ') + '</div>' : '') +
+      pl.barras.map(function (b, j) { return '<div style="margin:6px 0"><small><b>Barra ' + (j + 1) + (b.qtd > 1 ? ' (× ' + b.qtd + ')' : '') + '</b> · ' + b.itens.map(function (i) { return mm(i.comp); }).join(' + ') + ' · sobra ' + mm(b.sobra) + '</small><div data-pzoom="' + k + ':' + j + '" style="cursor:zoom-in">' + perfSvg(b, cf) + '</div></div>'; }).join('') + '</details>';
+  }).join('');
+}
+function perfisLigar(c) {
+  [].forEach.call(document.querySelectorAll('[data-perf]'), function (d) { d.addEventListener('toggle', function () { if (d.open) S.perfAb = +d.dataset.perf; else if (S.perfAb === +d.dataset.perf) S.perfAb = null; }); });
+  [].forEach.call(document.querySelectorAll('[data-pc]'), function (e) {
+    e.onchange = function () { var pf = c.perfis[+e.dataset.k], cf = perfCfg(pf); cf[e.dataset.pc] = Math.max(0, +e.value || 0); if (cf.barra < 100) cf.barra = pf.barra || 3000; localStorage.setItem('perf:' + pf.material, JSON.stringify(cf)); S.perfAb = +e.dataset.k; cliDesenhar(c); };
+  });
+  [].forEach.call(document.querySelectorAll('[data-pzoom]'), function (d) { d.onclick = function () { var a = d.dataset.pzoom.split(':'); zoomTela(d.innerHTML, c.perfis[+a[0]].material + ' · barra ' + (+a[1] + 1)); }; });
+}
 function cliDesenhar(c) {
   S.cli = c;
   cab((c.os.cliente || c.projeto), true, false);
@@ -1442,7 +1485,8 @@ function cliDesenhar(c) {
     var gs = {};
     (c.planos || []).forEach(function (p) { var m = gs[p.material] = gs[p.material] || {}, e = p.std || '—'; (m[e] = m[e] || []).push(p); });
     if ((c.planos || []).length) { pm = porMaterial(gs, S.pla, ['plano', 'planos'], planoHtml, function () { cliDesenhar(c); }, function (e) { return e; }); h = pm.html; }
-    else h = '<div class="vazio">Nenhum plano de corte ainda.</div>';
+    else if (!(c.perfis || []).length) h = '<div class="vazio">Nenhum plano de corte ainda.</div>';
+    h += perfisHtml(c);
   } else if (a === 'mat') {
     TIPOS.forEach(function (t) {
       var its = (c.lista || []).filter(function (i) { return (i.tipo || 'outro') === t[0]; });
@@ -1457,6 +1501,7 @@ function cliDesenhar(c) {
   [].forEach.call(document.querySelectorAll('.abas button'), function (b) { b.onclick = function () { if (b.dataset.a === 'dos') { dsDaOs(c); return; } S.aba = b.dataset.a; cliDesenhar(c); }; });
   if (pm) pm.ligar($('#app'));
   if (a === 'cortes') [].forEach.call(document.querySelectorAll('[data-verch]'), function (b) { b.onclick = function () { verChapas(c.pid, b.dataset.verch); }; }); // 04/12
+  if (a === 'cortes') perfisLigar(c);
   if (a === 'etapas') ligarEtapas(c);
 }
 function ligarEtapas(c) {
