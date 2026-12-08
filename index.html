@@ -1394,12 +1394,11 @@ function zoomTela(svg, titulo) {
 }
 // 04/12: chapas do plano (desenho) + operador marca cortada / abre as etiquetas da chapa
 // 08/12 (usuário): ponto ZERO da máquina no plano (igual à tela do SketchUp: L vermelho + ponto + "ZERO")
-function zeroSvg(c, fs) {
+function zeroSvg(c, fs) { // 08/12 (usuário): só um ponto pequeno no canto + "ZERO"
   if (c.zx == null) return '';
-  var x = c.zx, y = c.zy, sx = x > 0 ? -1 : 1, sy = y > 0 ? -1 : 1, z = fs * 4;
-  return '<g pointer-events="none"><path d="M' + (x + sx * z) + ',' + y + 'H' + x + 'V' + (y + sy * z) + '" fill="none" stroke="#dc2626" stroke-width="' + fs / 2.5 + '" stroke-linecap="round"/>' +
-    '<circle cx="' + x + '" cy="' + y + '" r="' + fs / 1.6 + '" fill="#dc2626" stroke="#fff" stroke-width="' + fs / 6 + '"/>' +
-    '<text x="' + (x + sx * fs) + '" y="' + (y + sy * fs + (sy > 0 ? fs * 1.3 : 0)) + '" font-size="' + fs * 1.5 + '" font-weight="700" fill="#dc2626" text-anchor="' + (sx > 0 ? 'start' : 'end') + '">ZERO</text></g>';
+  var x = c.zx, y = c.zy, sx = x > 0 ? -1 : 1, sy = y > 0 ? -1 : 1;
+  return '<g pointer-events="none"><circle cx="' + x + '" cy="' + y + '" r="' + fs * 0.4 + '" fill="#dc2626" stroke="#fff" stroke-width="' + fs / 10 + '"/>' +
+    '<text x="' + (x + sx * fs * 0.7) + '" y="' + (y + sy * fs * 0.7 + (sy > 0 ? fs * 0.8 : 0)) + '" font-size="' + fs + '" font-weight="700" fill="#dc2626" text-anchor="' + (sx > 0 ? 'start' : 'end') + '">ZERO</text></g>';
 }
 function verChapas(pid, num) {
   chama('planoVer', { pid: pid, num: num }, function (r) {
