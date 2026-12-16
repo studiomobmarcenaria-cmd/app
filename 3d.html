@@ -258,7 +258,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   fetch(APP,{method:'POST',body:JSON.stringify({fn:'dados3d',arg:{pid:p,tok:localStorage.getItem('sm_ses')||''}})}).then(function(r){return r.json();}).then(function(d){
     if(!(d&&d.malhas)){if(!g){var l=document.getElementById('load');if(l)l.textContent=(d&&d.erro)||'3D não encontrado';}return;}
     if(g&&g.gerado===d.gerado)return;
-    try{localStorage.setItem(K,JSON.stringify(d));}catch(e){}
+    // 16/12: 3D grande (Cozinha Dani 6 M) não cabe no localStorage (~5 M): o setItem falhava calado, ficava o 3D velho
+    // e o reload mostrava ele de novo. Agora: tira os 3D guardados e tenta de novo; não coube = não guarda (abre da rede).
+    var js=JSON.stringify(d);
+    try{localStorage.setItem(K,js);}catch(e){
+      try{Object.keys(localStorage).forEach(function(k){if(/^sm3d:/.test(k))localStorage.removeItem(k);});localStorage.setItem(K,js);}
+      catch(e2){try{localStorage.removeItem(K);}catch(e3){} if(g)location.reload();else{usar(d);rodar();}return;}
+    }
     if(g)location.reload();else{usar(d);rodar();}
   }).catch(function(){if(!g){var l=document.getElementById('load');if(l)l.textContent='Sem conexão. Tente de novo.';}});})();
 </script>
