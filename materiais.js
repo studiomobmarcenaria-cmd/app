@@ -10,11 +10,12 @@ function mdt(t) { var d = new Date(t), z = function (n) { return ('0' + n).slice
 function mi(id) { return MAT.d.itens.filter(function (i) { return i.id === id; })[0]; }
 function mTodos(sel, fn) { [].forEach.call(document.querySelectorAll(sel), fn); }
 function matGuarda(r) { MAT.d = r; guardar('sm_mat', r); }
+function matSincar(depois) { if (MAT.si) return; MAT.si = 1; rodar('matSincar', { tok: S.tok, quem: S.nome }, function (r) { MAT.si = 0; if (r && r.mudou) depois(); }, function () { MAT.si = 0; }); } // confere as chapas cortadas sem segurar a tela
 function matVolta() { var v = MAT.volta; MAT.volta = null; if (v) v(); else matTela(); }
 function matTela() {
   S.tela = 'mat'; cab('Estoque', false, false); var pinta = function () { if (S.tela !== 'mat') return; ({ mat: matLista, ped: matPeds, mov: matMovs })[matSub()](); };
   if (MAT.d) pinta(); else { $('#app').innerHTML = matAbas(matSub()) + '<div class="vazio">Carregando…</div>'; matLigaAbas(); }
-  (MAT.d ? ler : chama)('materiais', {}, function (r) { var a = JSON.stringify(MAT.d); matGuarda(r); if (a !== JSON.stringify(r)) { var f = document.activeElement; if (f && f.id === 'mt-q') matCards(); else pinta(); } });
+  (MAT.d ? ler : chama)('materiais', {}, function (r) { if (r.deve) matSincar(function () { if (S.tela === 'mat') matTela(); }); r.deve = 0; var a = JSON.stringify(MAT.d); matGuarda(r); if (a !== JSON.stringify(r)) { var f = document.activeElement; if (f && f.id === 'mt-q') matCards(); else pinta(); } });
 }
 function matCorpo(h) { $('#app').innerHTML = matAbas(matSub()) + h; matLigaAbas(); }
 // ---------- materiais
@@ -127,7 +128,7 @@ function matGastoTela(c) {
   var k = 'sm_gas_' + c.os.numero, g = guardado(k), aqui = function () { return S.tela === 'cli' && S.cpid === c.pid && S.aba === 'gas' && $('#gasto'); };
   if (!c.os.numero) { $('#gasto').innerHTML = '<div class="vazio">Projeto sem OS.</div>'; return; }
   if (g && g.v === (temP('valores') ? 1 : 0)) matGastoPinta(c, g);
-  ler('matGasto', { os: c.os.numero }, function (r) { guardar(k, r); if (aqui()) matGastoPinta(c, r); });
+  ler('matGasto', { os: c.os.numero }, function (r) { if (r.deve) matSincar(function () { if (aqui()) matGastoTela(c); }); guardar(k, r); if (aqui()) matGastoPinta(c, r); });
 }
 function matGastoPinta(c, g) {
   var volta = function () { S.aba = 'gas'; cliente(c.pid); }, tot = g.l.reduce(function (t, x) { return t + (x.v || 0); }, 0), sem = g.l.filter(function (x) { return x.sv > 0; }).length;
