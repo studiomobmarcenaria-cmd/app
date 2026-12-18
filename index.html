@@ -149,7 +149,7 @@ body.larga main{max-width:960px}.abas em{font-style:normal;background:var(--vm);
 .cp .acoes{margin-top:10px}.cp .bt{padding:11px 8px;font-size:14px}.cp b.q{font-size:15px}
 .etq{background:#fff;border:1px solid var(--bd);margin:0 auto 10px;max-width:400px}.etq svg{display:block;width:100%}
 @media print{@page{size:100mm 50mm;margin:0}header,#nav,#msg,#inst,#novo,.np{display:none!important}body,body.sn{padding:0;background:#fff}main{padding:0;max-width:none;margin:0}.etq{border:0;margin:0;max-width:none;width:100mm;height:50mm;overflow:hidden;break-after:page}.etq:last-child{break-after:auto}.etq svg{width:100mm;height:50mm}}
-</style></head><body>
+.mt-n{font-weight:700;white-space:nowrap;text-align:right}.mt-n small{display:block;font-weight:400;color:var(--cz);font-size:12px}.mt-l{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 2px;border-top:1px solid #eaeef2;cursor:pointer}.mt-l:first-child{border-top:0}.mt-l>span:first-child{min-width:0}.mt-l small{color:var(--cz)}.mt-r{color:var(--vm)!important;font-weight:600}.mt-t{display:flex;justify-content:space-between;gap:10px;font-size:18px;font-weight:800;padding:12px 0 4px;border-top:2px solid var(--tx)}.mt-a{display:flex;gap:8px;margin-bottom:12px}.mt-a .bt{padding:12px 6px;font-size:14px}.mt-x{position:relative;border:1px solid var(--bd);border-radius:12px;padding:10px 12px 12px;margin-top:10px}.mt-x label:first-child{margin-top:0}.mt-x .fx{position:absolute;right:6px;top:4px;border:0;background:none;color:var(--cz);font-size:13px;padding:8px}.ck{display:flex!important;align-items:center;gap:9px;font-size:15px!important;color:var(--tx)!important}.ck input{width:20px;height:20px}.mt-p{border-left:4px solid var(--bd)}.mt-p.u{border-left-color:var(--vm)}.cel-e{font-size:13px;line-height:1.35}</style></head><body>
 <header><button id="voltar" style="display:none" aria-label="Voltar">‹</button><img class="sm" src="icon-192.png" alt="Studio Mob"><h1 id="titulo">Estoque</h1></header>
 <div id="inst" style="display:none;background:#e8f0fe;padding:9px 14px;font-size:14px;justify-content:center;gap:14px"><span>Este celular ainda não tem o app.</span><a id="instb" style="color:var(--az);font-weight:700;cursor:pointer">Instalar</a></div>
 <main id="app"><div class="vazio"><img class="logo-g" src="icon-192.png" alt="">Carregando…</div></main>
@@ -233,7 +233,7 @@ function permsDe(r) {
 }
 function permsNovas(p) { // perdeu liberação: o que estava guardado no aparelho sai (a fila de envio fica)
   var a = null; try { a = JSON.parse(localStorage.getItem('sm_perm') || 'null'); } catch (e) {}
-  if (a && Object.keys(a).some(function (k) { return a[k] && !p[k]; })) { try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(clis|cli_.*|doss|dos_.*)$|^sm3d:/.test(k)) localStorage.removeItem(k); }); } catch (e) {} if (window.CEN) { CEN.d = null; CEN.etq = null; } }
+  if (a && Object.keys(a).some(function (k) { return a[k] && !p[k]; })) { try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(clis|cli_.*|doss|dos_.*|mat|gas_.*)$|^sm3d:/.test(k)) localStorage.removeItem(k); }); } catch (e) {} if (window.CEN) { CEN.d = null; CEN.etq = null; } }
   S.p = p; try { localStorage.setItem('sm_perm', JSON.stringify(p)); } catch (e) {}
   $('#nav-cen').style.display = temCen() ? '' : 'none'; $('#nav [data-ir="clientes"]').style.display = temP('obras') ? '' : 'none';
 }
@@ -266,7 +266,7 @@ function login() {
 function sairConta() {
   var pend = dsPendentes();
   if (!confirm(pend ? 'Há ' + pend + ' alteração(ões) do dossiê ainda não enviadas. Sair agora APAGA essas alterações. Sair mesmo assim?' : 'Sair da conta neste celular?')) return;
-  dsLimpar();
+  dsLimpar(); try { Object.keys(localStorage).forEach(function (k) { if (/^sm_(mat|gas_.*)$/.test(k)) localStorage.removeItem(k); }); } catch (e) {} MAT.d = null;
   rodar('sair', { tok: S.tok }, function () {}, function () {});
   try { google.accounts.id.disableAutoSelect(); } catch (e) {}
   login();
@@ -330,16 +330,16 @@ function carregar(depois) {
 function cab(t, voltar, novo) {
   $('#titulo').textContent = t; $('#voltar').style.display = voltar ? '' : 'none'; $('#novo').style.display = novo ? '' : 'none';
   document.body.classList.toggle('sn', S.tela === 'espera' || S.tela === 'ed');
-  var ir = { clis: 'clientes', cli: 'clientes', agenda: 'clientes', chk: 'clientes', dos: 'clientes', dosd: 'clientes', dosp: 'clientes', dosa: 'clientes', dosh: 'clientes', dosn: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais', central: 'central', etqv: 'central' }[S.tela] || 'estoque';
+  var ir = { equ: 'clientes', clis: 'clientes', cli: 'clientes', agenda: 'clientes', chk: 'clientes', dos: 'clientes', dosd: 'clientes', dosp: 'clientes', dosa: 'clientes', dosh: 'clientes', dosn: 'clientes', mais: 'mais', hist: 'mais', inst: 'mais', central: 'central', etqv: 'central' }[S.tela] || 'estoque';
   $('#nav-cen').style.display = temCen() ? '' : 'none'; $('#nav [data-ir="clientes"]').style.display = temP('obras') ? '' : 'none'; document.body.classList.toggle('larga', S.tela === 'central');
   [].forEach.call(document.querySelectorAll('#nav button'), function (b) { b.classList.toggle('on', b.dataset.ir === ir); });
   faixa(); if (cab.k !== S.tela + t) { cab.k = S.tela + t; window.scrollTo(0, 0); }
 }
 function lista() {
-  S.tela = 'lista'; cab('Estoque', false, temP('pedir'));
-  $('#app').innerHTML = '<div style="display:flex;gap:8px"><div class="barra" style="flex:1"><span class="lupa">⌕</span><input id="busca" placeholder="Buscar nº, medida, material…" value="' + esc(S.busca) + '"></div><button class="qrb" id="qr-bt" title="Ler o QR da etiqueta">' + ic('qr') + '</button></div><div id="cards"></div>';
+  S.tela = 'lista'; matSub('sob'); cab('Estoque', false, temP('pedir'));
+  $('#app').innerHTML = matAbas('sob') + '<div style="display:flex;gap:8px"><div class="barra" style="flex:1"><span class="lupa">⌕</span><input id="busca" placeholder="Buscar nº, medida, material…" value="' + esc(S.busca) + '"></div><button class="qrb" id="qr-bt" title="Ler o QR da etiqueta">' + ic('qr') + '</button></div><div id="cards"></div>';
   $('#busca').oninput = function (e) { S.busca = e.target.value; cards(); };
-  $('#qr-bt').onclick = qrLer;
+  $('#qr-bt').onclick = qrLer; matLigaAbas();
   cards();
 }
 function cardHtml(s) {
@@ -1033,6 +1033,8 @@ $('#novo').onclick = function () { editor(null); };
 $('#voltar').onclick = function () {
   if (S.tela === 'etqv') { var ev = CEN.volta; CEN.volta = null; if (ev) ev(); else central(); return; }
   if (dsVoltar()) return;
+  if (S.tela === 'matf') { matVolta(); return; }
+  if (S.tela === 'equ') { checklistTela(); return; }
   if (S.tela === 'cli' && CAL.pid === S.cpid && calMuds().length && !confirm('Sair sem salvar os dias marcados?')) return;
   if (S.tela === 'cli') CAL.pid = '';
   if (S.tela === 'cli' || S.tela === 'agenda' || S.tela === 'chk') clientes();
@@ -1049,7 +1051,7 @@ $('#nav').onclick = function (e) {
   if (b.dataset.ir === 'mais') { mais(); return; }
   if (b.dataset.ir === 'central') { central(); return; }
   modo(b.dataset.ir);
-  if (b.dataset.ir === 'clientes') clientes(); else if (S.lista.length) lista(); else carregar();
+  if (b.dataset.ir === 'clientes') clientes(); else if (matSub() !== 'sob') matTela(); else if (S.lista.length) lista(); else carregar();
 };
 // ---------------------------------------------------------------- 02/12 CALENDÁRIO das etapas (play/pausa + dias marcados à mão)
 var ETC = { projeto: '#3d8bdb', producao: '#e07b12', montagem: '#16a34a' }, MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -1217,7 +1219,7 @@ function chkDesenhar(r) {
   if (per) h += chkPerg(per[0], per[0] === 'manha' ? 'hoje de manhã' : 'à tarde');
   alts.forEach(function (a, i) { if (a.estado === 'pendente' && venc.indexOf(i) < 0) h += '<div class="info">🕑 Alteração agendada para ' + esc(a.hora) + (a.itens ? ' (já marcada)' : ' (marcar na hora)') + ' <a data-nao="' + i + '" style="color:#b91c1c">cancelar</a></div>'; });
   if (f && !per) h += '<div class="info"><a id="chk-extra" style="color:var(--az)">+ Agendar alteração</a></div><div id="chk-ex"></div>';
-  $('#app').innerHTML = h + '<div id="chk-f"></div>';
+  $('#app').innerHTML = h + '<div id="chk-f"></div><button class="bt c" id="chk-eq" style="margin-top:14px">Histórico da equipe por mês</button>'; $('#chk-eq').onclick = function () { equipeMes(); };
   chkLigar();
   chkForm(f ? f.itens : []);
 }
@@ -1486,7 +1488,7 @@ function perfisLigar(c) {
 function cliDesenhar(c) {
   S.cli = c;
   cab((c.os.cliente || c.projeto), true, false);
-  var abas = [['etapas', 'Etapas'], ['cortes', 'Cortes'], ['mat', 'Materiais'], ['3d', '3D']].concat(temP('dos') ? [['dos', 'Dossiê']] : []), a = S.aba || 'etapas', h = '', pm = null;
+  var abas = [['etapas', 'Etapas'], ['cortes', 'Cortes'], ['mat', 'Materiais'], ['gas', 'Gasto'], ['3d', '3D']].concat(temP('dos') ? [['dos', 'Dossiê']] : []), a = S.aba || 'etapas', h = '', pm = null;
   if (a === 'etapas') h = '<div id="etc">' + etapasHtml(c) + '</div><div class="box" id="cal-ob"></div><div class="info">Atualizado ' + esc(c.atualizado) + '</div>';
   else if (a === 'cortes') {
     var gs = {};
@@ -1501,7 +1503,8 @@ function cliDesenhar(c) {
     });
     if (!h) h = '<div class="vazio">Nenhum item na lista ainda.<br>Abra e salve o projeto no SketchUp (plugin atualizado).</div>'; else h = '<div class="info" style="margin:0 2px 6px">Lista de ' + esc(c.lista_quando || c.atualizado || '') + ' · refeita a cada salvar no SketchUp' + ((c.lista || []).some(function (i) { return i.marc; }) ? ' · ✔ = conferido na Central' : '') + '</div>' + h;
     if ((c.padroes || []).length) h += '<div class="cli-g">Padrões do projeto</div><div class="box" style="padding:2px 14px">' + c.padroes.map(function (p) { return '<div class="li"><span>' + esc(p[0]) + '</span><b>' + esc(p[1]) + '</b></div>'; }).join('') + '</div>';
-  } else h = c.p3d && c.p3d.ok ? '<a class="bt" style="display:block;text-align:center;text-decoration:none" href="' + esc(c.p3d.url) + '" target="_blank" onclick="return abrir3d(this.href)">Abrir o 3D</a><div class="info" style="text-align:center">Gerado em ' + esc(c.p3d.data) + '</div>'
+  } else if (a === 'gas') h = '<div id="gasto"><div class="vazio">Carregando…</div></div>';
+  else h = c.p3d && c.p3d.ok ? '<a class="bt" style="display:block;text-align:center;text-decoration:none" href="' + esc(c.p3d.url) + '" target="_blank" onclick="return abrir3d(this.href)">Abrir o 3D</a><div class="info" style="text-align:center">Gerado em ' + esc(c.p3d.data) + '</div>'
     : '<div class="vazio">3D ainda não gerado (salve o projeto no SketchUp).</div>';
   $('#app').innerHTML = '<div style="margin:0 0 4px;display:flex;justify-content:space-between;gap:8px"><b>' + esc(c.projeto) + '</b><span class="info" style="margin:0">OS ' + esc(c.os.numero) + '</span></div>' + (c.os.descricao ? '<div class="info" style="margin:0">' + esc(c.os.descricao) + '</div>' : '') +
     '<div class="abas">' + abas.map(function (x) { return '<button data-a="' + x[0] + '" class="' + (a === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + h;
@@ -1509,6 +1512,7 @@ function cliDesenhar(c) {
   if (pm) pm.ligar($('#app'));
   if (a === 'cortes') [].forEach.call(document.querySelectorAll('[data-verch]'), function (b) { b.onclick = function () { verChapas(c.pid, b.dataset.verch); }; }); // 04/12
   if (a === 'cortes') perfisLigar(c);
+  if (a === 'gas') matGastoTela(c);
   if (a === 'etapas') ligarEtapas(c);
 }
 function ligarEtapas(c) {
@@ -1528,6 +1532,9 @@ function ligarEtapas(c) {
     };
   });
 }
+function matSub(v) { try { if (v) localStorage.setItem('sm_sub', v); return localStorage.getItem('sm_sub') || 'sob'; } catch (e) { return 'sob'; } }
+function matAbas(a) { var n = window.MAT && MAT.d ? MAT.d.ped.filter(function (p) { return p.st === 'aberto'; }).length : 0; return '<div class="abas" id="mt-ab">' + [['sob', 'Sobras'], ['mat', 'Materiais'], ['ped', 'Pedidos'], ['mov', 'Movimentos']].map(function (x) { return '<button data-ms="' + x[0] + '" class="' + (a === x[0] ? 'on' : '') + '">' + x[1] + (x[0] === 'ped' && n ? '<em>' + n + '</em>' : '') + '</button>'; }).join('') + '</div>'; }
+function matLigaAbas() { [].forEach.call(document.querySelectorAll('[data-ms]'), function (b) { b.onclick = function () { matSub(b.dataset.ms); if (b.dataset.ms === 'sob') { S.lista.length ? lista() : carregar(); } else matTela(); }; }); }
 try { S.modo = localStorage.getItem('sm_modo') || 'estoque'; } catch (e) { S.modo = 'estoque'; }
 window.addEventListener('resize', function () { if (S.tela === 'ed') dDesenhar(); });
 if (S.tok) entrar(); else login();
@@ -1548,4 +1555,4 @@ function abrir3d(url) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-</script><script src="central.js"></script><script src="push.js"></script><script src="dossie.js"></script><script src="planta.js"></script><script src="pontos.js"></script><script src="mao.js"></script><script src="modulos.js"></script><script src="grafico.js"></script><script src="bancada.js"></script><script src="foto.js"></script></body></html>
+</script><script src="central.js"></script><script src="push.js"></script><script src="dossie.js"></script><script src="planta.js"></script><script src="pontos.js"></script><script src="mao.js"></script><script src="modulos.js"></script><script src="grafico.js"></script><script src="bancada.js"></script><script src="foto.js"></script><script src="materiais.js"></script></body></html>
